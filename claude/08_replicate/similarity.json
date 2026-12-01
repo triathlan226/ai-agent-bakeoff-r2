@@ -1,0 +1,64 @@
+{
+  "design_size": [
+    1440,
+    2501
+  ],
+  "shot_size": [
+    1440,
+    2501
+  ],
+  "compared_height": 2501,
+  "mean_abs_diff_0_255": 1.743,
+  "similarity_from_mad": 0.9932,
+  "pixels_within_16_levels": 0.9793,
+  "ssim_gray_8x8": 0.9731,
+  "height_difference_px": 0,
+  "mobile_390_scrollWidth": 390,
+  "fonts_loaded": [
+    "Noto Sans TC 400",
+    "Noto Sans TC 400",
+    "Noto Sans TC 400",
+    "Noto Sans TC 400",
+    "Noto Sans TC 400",
+    "Noto Sans TC 400",
+    "Noto Sans TC 400",
+    "Noto Sans TC 400",
+    "Noto Sans TC 400",
+    "Noto Sans TC 400"
+  ],
+  "method": "Chrome 158（Playwright）以 1440×900 視窗、devicePixelRatio=1 截整頁，與設計稿逐像素比對（比對高度取兩者較小值）。指標：(1) 平均絕對色差 MAD（0–255），similarity_from_mad = 1−MAD/255；(2) 每像素 RGB 最大差 ≤16 的比例；(3) 灰階 SSIM（8×8 不重疊區塊平均）。diff_1440.png 為三聯圖：設計稿／實作／差異熱度。",
+  "worst_bands": [
+    [
+      1150,
+      15.159805555555556
+    ],
+    [
+      1750,
+      6.571699074074074
+    ],
+    [
+      500,
+      6.3795
+    ],
+    [
+      850,
+      5.950537037037037
+    ],
+    [
+      550,
+      5.019824074074074
+    ],
+    [
+      1700,
+      4.891416666666666
+    ],
+    [
+      1650,
+      4.7839629629629625
+    ],
+    [
+      0,
+      4.645763888888889
+    ]
+  ]
+}

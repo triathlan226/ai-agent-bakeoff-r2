@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<link rel="icon" href="data:,">
+<title>山行者：石虎歸途 — 原創 2D 平台冒險</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: #0d161b; color: #f1f5f9;
+    font-family: "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+    overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  #game-wrap {
+    position: relative;
+    width: min(100vw, 1024px);
+    aspect-ratio: 16 / 9;
+    background: #102027;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.65);
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  #touch-controls {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 16px 20px;
+  }
+  .touch-group {
+    display: flex; gap: 12px; pointer-events: auto;
+  }
+  .tbtn {
+    width: 60px; height: 60px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.35);
+    background: rgba(15, 23, 42, 0.52);
+    color: #fff; font-size: 20px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; backdrop-filter: blur(4px);
+    touch-action: none;
+  }
+  .tbtn.action { width: 68px; height: 68px; font-size: 16px; }
+  .tbtn.atk { background: rgba(217, 119, 6, 0.62); border-color: rgba(253, 224, 71, 0.7); }
+  .tbtn.jmp { background: rgba(16, 185, 129, 0.58); border-color: rgba(167, 243, 208, 0.7); }
+  .tbtn:active, .tbtn.active { transform: scale(0.92); filter: brightness(1.25); }
+  #top-controls {
+    position: absolute; top: 12px; right: 14px;
+    display: flex; gap: 8px; z-index: 5;
+  }
+  .hud-btn {
+    padding: 6px 12px; border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.28);
+    background: rgba(15, 23, 42, 0.62);
+    color: #f8fafc; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .hud-btn:hover { background: rgba(30, 41, 59, 0.85); }
+  #hint-bar {
+    margin-top: 8px; font-size: 13px; color: #94a3b8; text-align: center;
+  }
+</style>
+</head>
+<body>
+<div id="game-wrap">
+  <canvas id="c" width="1024" height="576"></canvas>
+  <div id="top-controls">
+    <button class="hud-btn" id="btn-mute" title="切換音效">音效：開</button>
+    <button class="hud-btn" id="btn-pause" title="暫停 (P)">暫停 (P)</button>
+  </div>
+  <div id="touch-controls">
+    <div class="touch-group">
+      <button class="tbtn" id="t-left" aria-label="向左">◀</button>
+      <button class="tbtn" id="t-right" aria-label="向右">▶</button>
+    </div>
+    <div class="touch-group">
+      <button class="tbtn action atk" id="t-attack" aria-label="爪擊">爪擊</button>
+      <button class="tbtn action jmp" id="t-jump" aria-label="跳躍">跳躍</button>
+    </div>
+  </div>
+</div>
+<div id="hint-bar">操作：← → 或 A / D 移動 ｜ 空白鍵 / W / ↑ 跳躍（支援二段跳）｜ J / Z 爪擊 ｜ P 暫停</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const W = 1024, H = 576;
+  const params = new URLSearchParams(location.search);
+  const AUTOPLAY = params.get('autoplay') === '1';
+
+  const STORAGE_KEY = 'leopard_cat_best_v1';
+  function loadRecord() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    return { bestScore: 0, bestTimeSec: null, clears: 0 };
+  }
+  function saveRecord(score, seconds) {
+    const rec = loadRecord();
+    rec.clears = (rec.clears || 0) + 1;
+    if (score > (rec.bestScore || 0)) rec.bestScore = score;
+    if (rec.bestTimeSec === null || seconds < rec.bestTimeSec) rec.bestTimeSec = Number(seconds.toFixed(2));
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(rec)); } catch (_) {}
+    return rec;
+  }
+
+  // --- Web Audio API Synthesizer ---
+  const AudioSys = {
+    ctx: null,
+    muted: false,
+    bgmTimer: null,
+    noteIdx: 0,
+    ensure() {
+      if (this.muted) return null;
+      try {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          this.ctx = new AC();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        return this.ctx;
+      } catch (_) { return null; }
+    },
+    tone(freq, dur, type = 'sine', vol = 0.08, slide = 0) {
+      const ac = this.ensure();
+      if (!ac || ac.state !== 'running') return;
+      try {
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), now + dur);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain); gain.connect(ac.destination);
+        osc.start(now); osc.stop(now + dur + 0.01);
+      } catch (_) {}
+    },
+    sfxJump() { this.tone(360, 0.14, 'triangle', 0.09, 240); },
+    sfxAttack() { this.tone(540, 0.09, 'sawtooth', 0.06, -260); },
+    sfxBerry() { this.tone(660, 0.09, 'sine', 0.08, 330); },
+    sfxHitEnemy() { this.tone(240, 0.12, 'square', 0.07, -110); },
+    sfxHurt() { this.tone(180, 0.24, 'sawtooth', 0.1, -90); },
+    sfxBossRoar() { this.tone(110, 0.35, 'sawtooth', 0.09, -40); },
+    sfxWin() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        setTimeout(() => this.tone(f, 0.22, 'triangle', 0.09, 0), i * 110);
+      });
+    },
+    startBgm() {
+      if (this.bgmTimer) return;
+      const scale = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 440.0, 392.0];
+      this.bgmTimer = setInterval(() => {
+        if (this.muted || state.mode !== 'playing') return;
+        const f = scale[this.noteIdx % scale.length] * (state.levelIdx === 2 ? 0.75 : 1.0);
+        this.tone(f, 0.28, 'sine', 0.025, 0);
+        this.noteIdx++;
+      }, 360);
+    }
+  };
+
+  // --- Physics & Level Definitions ---
+  const GRAVITY = 1550;
+  const MOVE_SPEED = 290;
+  const JUMP_VEL = -590;
+
+  function makeLevels() {
+    return [
+      // Level 1: 苗栗淺山竹林
+      {
+        id: 1,
+        name: '第 1 關｜苗栗淺山竹林',
+        theme: 'bamboo',
+        width: 2650,
+        spawn: { x: 80, y: 420 },
+        goalX: 2510,
+        platforms: [
+          { x: 0, y: 500, w: 620, h: 100 },
+          { x: 300, y: 410, w: 140, h: 24 },
+          { x: 700, y: 470, w: 230, h: 130 },
+          { x: 840, y: 380, w: 130, h: 24 },
+          // Moving bamboo raft at x=1010..1180
+          { x: 1010, y: 430, w: 130, h: 22, moveX: 90, speed: 1.4 },
+          { x: 1270, y: 460, w: 420, h: 140 },
+          { x: 1420, y: 370, w: 150, h: 24 },
+          { x: 1775, y: 420, w: 150, h: 24 },
+          { x: 1995, y: 480, w: 655, h: 120 },
+          { x: 2130, y: 390, w: 140, h: 24 },
+        ],
+        berries: [
+          { x: 360, y: 370 }, { x: 540, y: 460 }, { x: 895, y: 340 },
+          { x: 1085, y: 380 }, { x: 1490, y: 330 }, { x: 1845, y: 380 },
+          { x: 2200, y: 350 }, { x: 2360, y: 440 }
+        ],
+        enemies: [
+          { type: 'beetle', x: 430, y: 468, minX: 310, maxX: 580, vx: 75 },
+          { type: 'beetle', x: 780, y: 438, minX: 710, maxX: 900, vx: 75 },
+          { type: 'beetle', x: 1460, y: 428, minX: 1310, maxX: 1650, vx: 90 },
+          { type: 'beetle', x: 2240, y: 448, minX: 2060, maxX: 2400, vx: 95 },
+        ],
+        mushrooms: [],
+        boss: null,
+      },
+      // Level 2: 星空溪谷農道
+      {
+        id: 2,
+        name: '第 2 關｜星空溪谷農道',
+        theme: 'night',
+        width: 2850,
+        spawn: { x: 75, y: 420 },
+        goalX: 2710,
+        platforms: [
+          { x: 0, y: 500, w: 460, h: 100 },
+          { x: 540, y: 470, w: 220, h: 130 },
+          { x: 850, y: 420, w: 240, h: 180 },
+          { x: 1180, y: 480, w: 320, h: 120 },
+          { x: 1580, y: 380, w: 170, h: 24 },
+          { x: 1830, y: 470, w: 340, h: 130 },
+          { x: 2040, y: 370, w: 130, h: 24 },
+          { x: 2255, y: 430, w: 160, h: 24 },
+          { x: 2490, y: 480, w: 360, h: 120 },
+        ],
+        mushrooms: [
+          { x: 1445, y: 462 },
+          { x: 2105, y: 352 }
+        ],
+        berries: [
+          { x: 350, y: 460 }, { x: 650, y: 430 }, { x: 960, y: 380 },
+          { x: 1300, y: 440 }, { x: 1450, y: 330 }, { x: 1660, y: 340 },
+          { x: 1960, y: 430 }, { x: 2330, y: 390 }, { x: 2590, y: 440 }
+        ],
+        enemies: [
+          { type: 'beetle', x: 640, y: 438, minX: 550, maxX: 730, vx: 85 },
+          { type: 'drone', x: 980, y: 330, minX: 860, maxX: 1140, vx: 110, baseY: 330 },
+          { type: 'beetle', x: 1320, y: 448, minX: 1200, maxX: 1430, vx: 95 },
+          { type: 'drone', x: 1710, y: 295, minX: 1570, maxX: 1880, vx: 115, baseY: 295 },
+          { type: 'beetle', x: 1950, y: 438, minX: 1845, maxX: 2130, vx: 100 },
+        ],
+        boss: null,
+      },
+      // Level 3: 迷霧山道・暗影穿山機獸 (Boss 戰)
+      {
+        id: 3,
+        name: '第 3 關｜迷霧山道・暗影巨獸',
+        theme: 'boss',
+        width: 1450,
+        spawn: { x: 75, y: 420 },
+        goalX: null,
+        platforms: [
+          { x: 0, y: 500, w: 1450, h: 100 },
+          { x: 320, y: 390, w: 160, h: 24 },
+          { x: 670, y: 355, w: 170, h: 24 },
+          { x: 1030, y: 390, w: 160, h: 24 },
+        ],
+        mushrooms: [],
+        berries: [
+          { x: 395, y: 350 }, { x: 755, y: 315 }, { x: 1110, y: 350 }
+        ],
+        enemies: [],
+        boss: {
+          name: '暗影穿山機獸',
+          x: 1060, y: 406, w: 108, h: 94,
+          hp: 10, maxHp: 10,
+          vx: -110, facing: -1,
+          phase: 'patrol', timer: 1.5,
+          hurtTimer: 0, hitCooldown: 0,
+          arenaMinX: 300, arenaMaxX: 1320,
+          rocks: [],
+        }
+      }
+    ];
+  }
+
+  // --- Input State (shared between human & autoplay AI) ---
+  const input = {
+    left: false,
+    right: false,
+    jumpHeld: false,
+    jumpPressed: false,
+    attackPressed: false,
+  };
+  const keysDown = new Set();
+
+  window.addEventListener('keydown', (e) => {
+    if (['ArrowLeft','ArrowRight','ArrowUp','Space'].includes(e.code)) e.preventDefault();
+    if (e.code === 'KeyP' || e.code === 'Escape') {
+      togglePause();
+      return;
+    }
+    if (state.mode === 'title' && (e.code === 'Space' || e.code === 'Enter')) {
+      startGame();
+      return;
+    }
+    if ((state.mode === 'victory' || state.mode === 'gameover') && e.code === 'Enter') {
+      restartGame();
+      return;
+    }
+    if (AUTOPLAY) return;
+    const wasDown = keysDown.has(e.code);
+    keysDown.add(e.code);
+    if (!wasDown) {
+      if (e.code === 'Space' || e.code === 'KeyW' || e.code === 'ArrowUp') input.jumpPressed = true;
+      if (e.code === 'KeyJ' || e.code === 'KeyZ' || e.code === 'KeyX') input.attackPressed = true;
+    }
+    syncKeyboardHeld();
+  });
+  window.addEventListener('keyup', (e) => {
+    if (AUTOPLAY) return;
+    keysDown.delete(e.code);
+    syncKeyboardHeld();
+  });
+  function syncKeyboardHeld() {
+    input.left = keysDown.has('ArrowLeft') || keysDown.has('KeyA');
+    input.right = keysDown.has('ArrowRight') || keysDown.has('KeyD');
+    input.jumpHeld = keysDown.has('Space') || keysDown.has('KeyW') || keysDown.has('ArrowUp');
+  }
+
+  function bindTouch(id, onDown, onUp) {
+    const el = document.getElementById(id);
+    const start = (e) => { e.preventDefault(); if (AUTOPLAY) return; el.classList.add('active'); onDown(); };
+    const end = (e) => { e.preventDefault(); if (AUTOPLAY) return; el.classList.remove('active'); if (onUp) onUp(); };
+    el.addEventListener('pointerdown', start);
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+    el.addEventListener('pointerleave', end);
+  }
+  bindTouch('t-left', () => { input.left = true; }, () => { input.left = false; });
+  bindTouch('t-right', () => { input.right = true; }, () => { input.right = false; });
+  bindTouch('t-jump', () => { input.jumpPressed = true; input.jumpHeld = true; }, () => { input.jumpHeld = false; });
+  bindTouch('t-attack', () => { input.attackPressed = true; }, null);
+
+  document.getElementById('btn-pause').onclick = togglePause;
+  document.getElementById('btn-mute').onclick = () => {
+    AudioSys.muted = !AudioSys.muted;
+    document.getElementById('btn-mute').textContent = AudioSys.muted ? '音效：關' : '音效：開';
+  };
+
+  // --- Game State ---
+  let levels = makeLevels();
+  const state = {
+    mode: AUTOPLAY ? 'playing' : 'title', // title | playing | paused | transition | victory | gameover
+    levelIdx: 0,
+    elapsed: 0,
+    deaths: 0,
+    score: 0,
+    berriesTotal: 0,
+    camX: 0,
+    transTimer: 0,
+    particles: [],
+    record: loadRecord(),
+  };
+
+  const player = {
+    x: 80, y: 420, w: 34, h: 42,
+    vx: 0, vy: 0,
+    facing: 1,
+    onGround: false,
+    jumpsLeft: 2,
+    hp: 5, maxHp: 5,
+    invuln: 0,
+    atkTimer: 0,
+    atkCooldown: 0,
+    walkAnim: 0,
+  };
+
+  function currentLevel() { return levels[state.levelIdx]; }
+
+  function loadLevel(idx, resetHp = false) {
+    state.levelIdx = idx;
+    const lv = currentLevel();
+    lv.platforms.forEach((p, i) => { p.origX = p.x; p.dx = 0; p.phase = i; });
+    lv.berries.forEach(b => { b.taken = false; });
+    lv.enemies.forEach(e => { e.alive = true; e.t = 0; });
+    player.x = lv.spawn.x;
+    player.y = lv.spawn.y;
+    player.vx = 0; player.vy = 0;
+    player.facing = 1;
+    player.onGround = false;
+    player.jumpsLeft = 2;
+    player.invuln = 0.8;
+    player.atkTimer = 0;
+    player.atkCooldown = 0;
+    if (resetHp) player.hp = player.maxHp;
+    state.camX = 0;
+  }
+
+  function startGame() {
+    levels = makeLevels();
+    state.elapsed = 0;
+    state.deaths = 0;
+    state.score = 0;
+    state.berriesTotal = 0;
+    state.mode = 'playing';
+    loadLevel(0, true);
+    AudioSys.startBgm();
+  }
+  function restartGame() {
+    window.__result = undefined;
+    startGame();
+  }
+  function togglePause() {
+    if (state.mode === 'playing') state.mode = 'paused';
+    else if (state.mode === 'paused') state.mode = 'playing';
+  }
+
+  function spawnParticles(x, y, color, count = 10) {
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const spd = 60 + Math.random() * 140;
+      state.particles.push({
+        x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 40,
+        life: 0.45 + Math.random() * 0.25, maxLife: 0.7, color, r: 3 + Math.random() * 3
+      });
+    }
+  }
+
+  // --- Autoplay AI Controller (uses exact same input object) ---
+  let aiJumpCooldown = 0;
+  function updateAutoplayAI(dt) {
+    aiJumpCooldown = Math.max(0, aiJumpCooldown - dt);
+    input.left = false;
+    input.right = false;
+    input.jumpPressed = false;
+    input.jumpHeld = true;
+    input.attackPressed = false;
+
+    const lv = currentLevel();
+    const px = player.x + player.w * 0.5;
+    const py = player.y + player.h;
+
+    if (lv.boss && lv.boss.hp > 0) {
+      const b = lv.boss;
+      const bx = b.x + b.w * 0.5;
+      const dx = bx - px;
+      const dist = Math.abs(dx);
+
+      // Dodge falling rocks
+      let rockThreat = null;
+      for (const rk of b.rocks) {
+        if (Math.abs(rk.x - px) < 52 && rk.y > 140 && rk.y < py) {
+          rockThreat = rk; break;
+        }
+      }
+
+      if (rockThreat) {
+        if (px > 420 && rockThreat.x >= px - 8) input.left = true;
+        else input.right = true;
+      } else if (b.phase === 'telegraph' || b.phase === 'charge') {
+        // Boss charging or about to charge: jump high over it or move away
+        if (dist < 260) {
+          if (player.onGround && aiJumpCooldown <= 0) {
+            input.jumpPressed = true; aiJumpCooldown = 0.28;
+          } else if (!player.onGround && player.vy > -60 && player.jumpsLeft > 0 && aiJumpCooldown <= 0) {
+            input.jumpPressed = true; aiJumpCooldown = 0.28;
+          }
+        }
+        // Move toward opposite side of charge
+        if (b.facing < 0) {
+          if (px > b.arenaMinX + 40 && dx > 0 && dist < 240) input.right = true;
+          else if (px < 1200) input.right = true;
+        } else {
+          if (px < b.arenaMaxX - 40 && dx < 0 && dist < 240) input.left = true;
+          else if (px > 340) input.left = true;
+        }
+      } else {
+        // Move into melee range and strike
+        const targetOffset = dx > 0 ? -52 : 52;
+        const desiredX = bx + targetOffset;
+        if (px < desiredX - 10) input.right = true;
+        else if (px > desiredX + 10) input.left = true;
+        else {
+          // Face boss
+          if (dx > 0) input.right = true;
+          else input.left = true;
+        }
+        if (dist < 105 && player.atkCooldown <= 0) {
+          input.attackPressed = true;
+        }
+      }
+      return;
+    }
+
+    // Platformer navigation for Levels 1 & 2
+    input.right = true;
+
+    // Check ground ahead to detect gaps or wall steps
+    function hasFloorAt(wx, minY, maxY) {
+      for (const p of lv.platforms) {
+        if (wx >= p.x - 4 && wx <= p.x + p.w + 4 && p.y >= minY && p.y <= maxY) return p;
+      }
+      return null;
+    }
+
+    const groundUnder = hasFloorAt(px, py - 10, py + 18);
+    const groundAheadNear = hasFloorAt(px + 28, py - 12, py + 26);
+    const wallAhead = lv.platforms.some(p =>
+      px + player.w * 0.5 + 24 >= p.x && px < p.x + p.w &&
+      p.y < py - 8 && p.y + p.h > player.y + 8
+    );
+
+    // Enemy threat ahead
+    let enemyAhead = null;
+    for (const en of lv.enemies) {
+      if (!en.alive) continue;
+      const ex = en.x + 18;
+      const edx = ex - px;
+      if (edx > -10 && edx < 92 && Math.abs(en.y - player.y) < 58) {
+        enemyAhead = en; break;
+      }
+    }
+
+    if (enemyAhead) {
+      if (player.atkCooldown <= 0 && enemyAhead.x - px < 72) {
+        input.attackPressed = true;
+      }
+      if (enemyAhead.type === 'beetle' && player.onGround && aiJumpCooldown <= 0) {
+        input.jumpPressed = true; aiJumpCooldown = 0.25;
+      }
+    }
+
+    if (player.onGround && aiJumpCooldown <= 0) {
+      if (!groundAheadNear || wallAhead) {
+        input.jumpPressed = true;
+        aiJumpCooldown = 0.22;
+      }
+    } else if (!player.onGround && player.jumpsLeft > 0 && aiJumpCooldown <= 0) {
+      // Use double jump if still over a gap and falling
+      const safeBelow = hasFloorAt(px + 12, py - 5, 560);
+      if ((!safeBelow && player.vy > 60) || (wallAhead && player.vy > 0)) {
+        input.jumpPressed = true;
+        aiJumpCooldown = 0.28;
+      }
+    }
+  }
+
+  function aabb(ax, ay, aw, ah, bx, by, bw, bh) {
+    return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+  }
+
+  function damagePlayer(amount = 1, knockDir = -1) {
+    if (player.invuln > 0) return;
+    player.hp -= amount;
+    player.invuln = 1.1;
+    player.vy = -340;
+    player.vx = knockDir * 190;
+    AudioSys.sfxHurt();
+    spawnParticles(player.x + player.w / 2, player.y + player.h / 2, '#f87171', 12);
+    if (player.hp <= 0) {
+      state.deaths++;
+      if (AUTOPLAY) {
+        // Restart current level cleanly with full HP (never invincible, real death count)
+        loadLevel(state.levelIdx, true);
+      } else {
+        state.mode = 'gameover';
+      }
+    }
+  }
+
+  // --- Simulation Step ---
+  function step(dt) {
+    if (state.mode === 'transition') {
+      state.transTimer -= dt;
+      if (state.transTimer <= 0) {
+        loadLevel(state.levelIdx + 1, false);
+        state.mode = 'playing';
+      }
+      return;
+    }
+    if (state.mode !== 'playing') return;
+
+    state.elapsed += dt;
+    if (AUTOPLAY) updateAutoplayAI(dt);
+
+    const lv = currentLevel();
+
+    // Update moving platforms
+    for (const p of lv.platforms) {
+      if (p.moveX) {
+        const prevX = p.x;
+        p.x = p.origX + Math.sin(state.elapsed * p.speed + p.phase) * p.moveX;
+        p.dx = p.x - prevX;
+      } else {
+        p.dx = 0;
+      }
+    }
+
+    // Horizontal movement
+    if (input.left && !input.right) {
+      player.vx = -MOVE_SPEED; player.facing = -1;
+    } else if (input.right && !input.left) {
+      player.vx = MOVE_SPEED; player.facing = 1;
+    } else {
+      player.vx *= Math.pow(0.001, dt);
+      if (Math.abs(player.vx) < 8) player.vx = 0;
+    }
+
+    // Jump
+    if (input.jumpPressed && player.jumpsLeft > 0) {
+      player.vy = JUMP_VEL;
+      player.onGround = false;
+      player.jumpsLeft--;
+      AudioSys.sfxJump();
+      spawnParticles(player.x + player.w / 2, player.y + player.h, '#cbd5e1', 5);
+    }
+    input.jumpPressed = false;
+
+    // Attack
+    player.atkCooldown = Math.max(0, player.atkCooldown - dt);
+    player.atkTimer = Math.max(0, player.atkTimer - dt);
+    if (input.attackPressed && player.atkCooldown <= 0) {
+      player.atkTimer = 0.22;
+      player.atkCooldown = 0.34;
+      AudioSys.sfxAttack();
+    }
+    input.attackPressed = false;
+
+    player.invuln = Math.max(0, player.invuln - dt);
+
+    // Gravity
+    player.vy = Math.min(920, player.vy + GRAVITY * dt);
+
+    // Integrate X + platform side collision
+    player.x += player.vx * dt;
+    player.x = Math.max(0, Math.min(lv.width - player.w, player.x));
+    for (const p of lv.platforms) {
+      if (aabb(player.x, player.y, player.w, player.h, p.x, p.y, p.w, p.h)) {
+        if (player.vx > 0) player.x = p.x - player.w;
+        else if (player.vx < 0) player.x = p.x + p.w;
+      }
+    }
+
+    // Integrate Y + platform vertical collision
+    const prevBottom = player.y + player.h;
+    player.y += player.vy * dt;
+    player.onGround = false;
+    for (const p of lv.platforms) {
+      if (aabb(player.x, player.y, player.w, player.h, p.x, p.y, p.w, p.h)) {
+        if (player.vy >= 0 && prevBottom <= p.y + 18) {
+          player.y = p.y - player.h;
+          player.vy = 0;
+          player.onGround = true;
+          player.jumpsLeft = 2;
+          if (p.dx) player.x += p.dx;
+        } else if (player.vy < 0 && player.y >= p.y + p.h - 18) {
+          player.y = p.y + p.h;
+          player.vy = 0;
+        }
+      }
+    }
+
+    if (player.onGround && Math.abs(player.vx) > 20) {
+      player.walkAnim += dt * 12;
+    }
+
+    // Fall into pit
+    if (player.y > H + 60) {
+      state.deaths++;
+      player.hp--;
+      if (player.hp <= 0) {
+        if (AUTOPLAY) loadLevel(state.levelIdx, true);
+        else state.mode = 'gameover';
+        return;
+      }
+      // Respawn at safe spot or level start
+      player.x = Math.max(60, player.x - 160);
+      player.y = 280;
+      player.vx = 0; player.vy = 0;
+      player.invuln = 1.2;
+      AudioSys.sfxHurt();
+    }
+
+    // Bouncy mushrooms
+    for (const m of lv.mushrooms) {
+      if (aabb(player.x, player.y, player.w, player.h, m.x - 20, m.y - 12, 40, 24) && player.vy >= 0) {
+        player.vy = -780;
+        player.onGround = false;
+        player.jumpsLeft = 1;
+        AudioSys.sfxJump();
+        spawnParticles(m.x, m.y, '#a7f3d0', 8);
+      }
+    }
+
+    // Collect berries
+    for (const b of lv.berries) {
+      if (!b.taken && Math.hypot((player.x + player.w / 2) - b.x, (player.y + player.h / 2) - b.y) < 30) {
+        b.taken = true;
+        state.score += 100;
+        state.berriesTotal++;
+        AudioSys.sfxBerry();
+        spawnParticles(b.x, b.y, '#fbbf24', 8);
+      }
+    }
+
+    // Attack hitbox
+    const atkBox = player.atkTimer > 0 ? {
+      x: player.facing > 0 ? player.x + player.w - 4 : player.x - 52,
+      y: player.y - 6, w: 56, h: player.h + 12
+    } : null;
+
+    // Enemies
+    for (const en of lv.enemies) {
+      if (!en.alive) continue;
+      en.t += dt;
+      en.x += en.vx * dt;
+      if (en.x < en.minX) { en.x = en.minX; en.vx = Math.abs(en.vx); }
+      if (en.x > en.maxX) { en.x = en.maxX; en.vx = -Math.abs(en.vx); }
+      if (en.type === 'drone') en.y = en.baseY + Math.sin(en.t * 3.2) * 18;
+
+      if (atkBox && aabb(atkBox.x, atkBox.y, atkBox.w, atkBox.h, en.x, en.y, 34, 30)) {
+        en.alive = false;
+        state.score += 200;
+        AudioSys.sfxHitEnemy();
+        spawnParticles(en.x + 17, en.y + 15, '#38bdf8', 14);
+        continue;
+      }
+      if (aabb(player.x + 4, player.y + 4, player.w - 8, player.h - 6, en.x + 2, en.y + 2, 30, 26)) {
+        // Stomp from above kills beetle
+        if (player.vy > 60 && player.y + player.h < en.y + 18) {
+          en.alive = false;
+          player.vy = -420;
+          state.score += 200;
+          AudioSys.sfxHitEnemy();
+          spawnParticles(en.x + 17, en.y + 15, '#38bdf8', 12);
+        } else {
+          damagePlayer(1, player.x < en.x ? -1 : 1);
+        }
+      }
+    }
+
+    // Boss logic (Level 3)
+    if (lv.boss && lv.boss.hp > 0) {
+      const b = lv.boss;
+      b.hurtTimer = Math.max(0, b.hurtTimer - dt);
+      b.hitCooldown = Math.max(0, b.hitCooldown - dt);
+      b.timer -= dt;
+
+      if (b.phase === 'patrol') {
+        b.x += b.vx * dt;
+        if (b.x < b.arenaMinX) { b.x = b.arenaMinX; b.vx = Math.abs(b.vx); }
+        if (b.x > b.arenaMaxX) { b.x = b.arenaMaxX; b.vx = -Math.abs(b.vx); }
+        b.facing = b.vx >= 0 ? 1 : -1;
+        if (b.timer <= 0) {
+          b.phase = 'telegraph';
+          b.timer = 0.72;
+          b.facing = (player.x < b.x) ? -1 : 1;
+          AudioSys.sfxBossRoar();
+        }
+      } else if (b.phase === 'telegraph') {
+        if (b.timer <= 0) {
+          b.phase = 'charge';
+          b.timer = 1.05;
+          b.vx = b.facing * 430;
+        }
+      } else if (b.phase === 'charge') {
+        b.x += b.vx * dt;
+        if (b.x <= b.arenaMinX || b.x >= b.arenaMaxX || b.timer <= 0) {
+          b.x = Math.max(b.arenaMinX, Math.min(b.arenaMaxX, b.x));
+          b.phase = 'exposed';
+          b.timer = 2.3;
+          // Drop 3 warning rocks across arena
+          const spots = [player.x + 15, b.x - 160, b.x + 220].map(sx => Math.max(240, Math.min(1340, sx)));
+          spots.forEach((sx, idx) => {
+            b.rocks.push({ x: sx, y: -40 - idx * 55, vy: 260, r: 14 });
+          });
+        }
+      } else if (b.phase === 'exposed') {
+        if (b.timer <= 0) {
+          b.phase = 'patrol';
+          b.timer = 1.7;
+          b.vx = (player.x < b.x ? -1 : 1) * 120;
+        }
+      }
+
+      // Rocks update
+      for (let i = b.rocks.length - 1; i >= 0; i--) {
+        const rk = b.rocks[i];
+        rk.y += rk.vy * dt;
+        if (Math.hypot((player.x + player.w / 2) - rk.x, (player.y + player.h / 2) - rk.y) < rk.r + 14) {
+          damagePlayer(1, player.x < rk.x ? -1 : 1);
+          b.rocks.splice(i, 1);
+          continue;
+        }
+        if (rk.y > 500) {
+          spawnParticles(rk.x, 496, '#94a3b8', 5);
+          b.rocks.splice(i, 1);
+        }
+      }
+
+      // Player hits Boss
+      if (atkBox && b.hitCooldown <= 0 && aabb(atkBox.x, atkBox.y, atkBox.w, atkBox.h, b.x - 6, b.y - 6, b.w + 12, b.h + 12)) {
+        const dmg = b.phase === 'exposed' ? 2 : 1;
+        b.hp = Math.max(0, b.hp - dmg);
+        b.hitCooldown = 0.38;
+        b.hurtTimer = 0.22;
+        state.score += dmg * 250;
+        AudioSys.sfxHitEnemy();
+        spawnParticles(b.x + b.w / 2, b.y + b.h / 2, '#fb923c', 18);
+
+        if (b.hp <= 0) {
+          state.score += 1500;
+          state.mode = 'victory';
+          AudioSys.sfxWin();
+          state.record = saveRecord(state.score, state.elapsed);
+          window.__result = {
+            cleared: true,
+            seconds: Number(state.elapsed.toFixed(2)),
+            deaths: state.deaths,
+            score: state.score,
+          };
+          return;
+        }
+      }
+
+      // Boss hits Player
+      if (b.phase !== 'exposed' && aabb(player.x + 5, player.y + 5, player.w - 10, player.h - 8, b.x + 8, b.y + 8, b.w - 16, b.h - 10)) {
+        damagePlayer(1, player.x < b.x + b.w / 2 ? -1 : 1);
+      }
+    }
+
+    // Check Goal (Levels 1 & 2)
+    if (lv.goalX && player.x + player.w >= lv.goalX) {
+      state.score += 500;
+      AudioSys.sfxWin();
+      state.mode = 'transition';
+      state.transTimer = 1.2;
+    }
+
+    // Camera smooth follow
+    const targetCam = Math.max(0, Math.min(lv.width - W, player.x - W * 0.36));
+    state.camX += (targetCam - state.camX) * Math.min(1, dt * 8);
+
+    // Particles
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const pt = state.particles[i];
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 320 * dt;
+      pt.life -= dt;
+      if (pt.life <= 0) state.particles.splice(i, 1);
+    }
+
+    // Autoplay timeout safety
+    if (AUTOPLAY && state.elapsed > 110 && !window.__result) {
+      window.__result = {
+        cleared: false,
+        seconds: Number(state.elapsed.toFixed(2)),
+        deaths: state.deaths,
+        score: state.score,
+      };
+      state.mode = 'gameover';
+    }
+  }
+
+  // --- Rendering ---
+  function drawBackground(lv) {
+    const cam = state.camX;
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    if (lv.theme === 'bamboo') {
+      g.addColorStop(0, '#5a9387'); g.addColorStop(0.55, '#9ec5b5'); g.addColorStop(1, '#dcebe2');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      // Distant misty hills
+      ctx.fillStyle = '#477a70';
+      ctx.beginPath(); ctx.moveTo(0, H);
+      for (let x = 0; x <= W; x += 32) {
+        const y = 310 + Math.sin((x + cam * 0.15) * 0.008) * 55 + Math.cos((x + cam * 0.15) * 0.017) * 25;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+      // Bamboo stalks parallax
+      for (let i = 0; i < 24; i++) {
+        const bx = ((i * 115 - cam * 0.42) % (W + 140) + W + 140) % (W + 140) - 70;
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(34, 84, 61, 0.35)' : 'rgba(22, 65, 48, 0.48)';
+        ctx.fillRect(bx, 40, 12, H - 40);
+        for (let ny = 80; ny < H; ny += 64) {
+          ctx.fillStyle = 'rgba(209, 250, 229, 0.25)';
+          ctx.fillRect(bx - 2, ny, 16, 3);
+        }
+      }
+    } else if (lv.theme === 'night') {
+      g.addColorStop(0, '#09152b'); g.addColorStop(0.6, '#152c4e'); g.addColorStop(1, '#264769');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      // Stars
+      for (let i = 0; i < 65; i++) {
+        const sx = (i * 137 - cam * 0.08 + 5000) % W;
+        const sy = (i * 73) % 300 + 20;
+        const tw = 0.4 + 0.6 * Math.abs(Math.sin(state.elapsed * 2 + i));
+        ctx.fillStyle = `rgba(255, 250, 220, ${tw.toFixed(2)})`;
+        ctx.fillRect(sx, sy, (i % 3 === 0) ? 3 : 2, (i % 3 === 0) ? 3 : 2);
+      }
+      // Crescent moon
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(840, 95, 34, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0e1e38';
+      ctx.beginPath(); ctx.arc(854, 88, 30, 0, Math.PI * 2); ctx.fill();
+      // Fireflies
+      for (let i = 0; i < 18; i++) {
+        const fx = ((i * 150 + Math.sin(state.elapsed + i) * 35 - cam * 0.5) % W + W) % W;
+        const fy = 280 + ((i * 53) % 180) + Math.cos(state.elapsed * 1.8 + i) * 14;
+        ctx.fillStyle = 'rgba(190, 242, 100, 0.78)';
+        ctx.beginPath(); ctx.arc(fx, fy, 3.2, 0, Math.PI * 2); ctx.fill();
+      }
+    } else {
+      // Boss misty ridge
+      g.addColorStop(0, '#1c1526'); g.addColorStop(0.55, '#3b2442'); g.addColorStop(1, '#643a4d');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.14)';
+      ctx.beginPath(); ctx.arc(W * 0.52, 230, 190, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#25172e';
+      ctx.beginPath(); ctx.moveTo(0, H);
+      for (let x = 0; x <= W; x += 40) {
+        ctx.lineTo(x, 340 + Math.sin((x + cam * 0.2) * 0.01) * 45);
+      }
+      ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+    }
+  }
+
+  function drawLeopardCat(x, y, facing, invuln) {
+    if (invuln > 0 && Math.floor(invuln * 18) % 2 === 0) return;
+    ctx.save();
+    ctx.translate(x + player.w / 2, y + player.h / 2);
+    ctx.scale(facing, 1);
+
+    // Tail with dark rings
+    const tailWave = Math.sin(state.elapsed * 8) * 6;
+    ctx.strokeStyle = '#d99b43'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-12, 8); ctx.quadraticCurveTo(-28, 2 + tailWave, -30, -10 + tailWave); ctx.stroke();
+    ctx.fillStyle = '#3b2410';
+    ctx.beginPath(); ctx.arc(-26, -1 + tailWave * 0.7, 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(-29, -9 + tailWave, 3.5, 0, Math.PI * 2); ctx.fill();
+
+    // Legs (animated run)
+    const swing = player.onGround ? Math.sin(player.walkAnim) * 7 : 6;
+    ctx.strokeStyle = '#c4832b'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(-7, 10); ctx.lineTo(-9 - swing, 21); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(7, 10); ctx.lineTo(9 + swing, 21); ctx.stroke();
+
+    // Body
+    ctx.fillStyle = '#e5a94c';
+    ctx.beginPath(); ctx.ellipse(0, 6, 15, 11, 0, 0, Math.PI * 2); ctx.fill();
+    // Leopard spots on body
+    ctx.fillStyle = '#4a2e14';
+    ctx.beginPath(); ctx.arc(-5, 4, 2.6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(4, 7, 2.4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(-1, 10, 2.1, 0, Math.PI * 2); ctx.fill();
+
+    // Head
+    ctx.fillStyle = '#eab354';
+    ctx.beginPath(); ctx.arc(8, -8, 12, 0, Math.PI * 2); ctx.fill();
+    // Ears + signature white ear-back spots
+    ctx.fillStyle = '#5c3818';
+    ctx.beginPath(); ctx.moveTo(-1, -15); ctx.lineTo(3, -25); ctx.lineTo(8, -17); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(9, -17); ctx.lineTo(14, -25); ctx.lineTo(18, -15); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(3.5, -20, 2.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(13.5, -20, 2.2, 0, Math.PI * 2); ctx.fill();
+    // Signature two white forehead stripes
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(5, -15); ctx.lineTo(7, -10); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(10, -15); ctx.lineTo(11, -10); ctx.stroke();
+    // Eye & nose
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath(); ctx.arc(13, -8, 2.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fb7185';
+    ctx.beginPath(); ctx.arc(19, -5, 2, 0, Math.PI * 2); ctx.fill();
+
+    // Claw slash arc
+    if (player.atkTimer > 0) {
+      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(18, 0, 28, -0.9, 0.9); ctx.stroke();
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(22, 0, 32, -0.7, 0.7); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawBoss(b) {
+    ctx.save();
+    ctx.translate(b.x + b.w / 2, b.y + b.h / 2);
+    ctx.scale(-b.facing, 1);
+    const flash = b.hurtTimer > 0;
+    // Armored pangolin mecha shell
+    ctx.fillStyle = flash ? '#fca5a5' : (b.phase === 'telegraph' ? '#991b1b' : '#334155');
+    ctx.beginPath(); ctx.arc(0, 8, 48, Math.PI, 0); ctx.lineTo(48, 42); ctx.lineTo(-48, 42); ctx.closePath(); ctx.fill();
+    // Armored scales
+    ctx.fillStyle = flash ? '#fecaca' : '#475569';
+    for (let i = -2; i <= 2; i++) {
+      ctx.beginPath(); ctx.arc(i * 15, -4 + Math.abs(i) * 4, 12, Math.PI, 0); ctx.fill();
+    }
+    // Exposed glowing core
+    if (b.phase === 'exposed') {
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath(); ctx.arc(0, 10, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(0, 10, 9, 0, Math.PI * 2); ctx.fill();
+    } else {
+      // Glowing visor eye
+      ctx.fillStyle = b.phase === 'telegraph' ? '#ef4444' : '#38bdf8';
+      ctx.fillRect(-38, 12, 18, 8);
+    }
+    // Drill snout
+    ctx.fillStyle = '#94a3b8';
+    ctx.beginPath(); ctx.moveTo(-46, 16); ctx.lineTo(-68, 28); ctx.lineTo(-46, 38); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  function render() {
+    const lv = currentLevel();
+    drawBackground(lv);
+
+    ctx.save();
+    ctx.translate(-state.camX, 0);
+
+    // Platforms
+    for (const p of lv.platforms) {
+      if (lv.theme === 'bamboo') ctx.fillStyle = '#2d4a3e';
+      else if (lv.theme === 'night') ctx.fillStyle = '#243b55';
+      else ctx.fillStyle = '#3b2d44';
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+      ctx.fillStyle = lv.theme === 'bamboo' ? '#65a30d' : (lv.theme === 'night' ? '#38bdf8' : '#a855f7');
+      ctx.fillRect(p.x, p.y, p.w, 6);
+    }
+
+    // Mushrooms
+    for (const m of lv.mushrooms) {
+      ctx.fillStyle = '#e2e8f0'; ctx.fillRect(m.x - 6, m.y, 12, 18);
+      ctx.fillStyle = '#10b981';
+      ctx.beginPath(); ctx.arc(m.x, m.y, 20, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#d1fae5';
+      ctx.beginPath(); ctx.arc(m.x - 7, m.y - 8, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(m.x + 7, m.y - 6, 3, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Berries
+    for (const b of lv.berries) {
+      if (b.taken) continue;
+      const bob = Math.sin(state.elapsed * 4 + b.x * 0.05) * 4;
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath(); ctx.arc(b.x, b.y + bob, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(b.x - 3, b.y + bob - 3, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(b.x - 2, b.y + bob - 14, 4, 6);
+    }
+
+    // Enemies
+    for (const en of lv.enemies) {
+      if (!en.alive) continue;
+      if (en.type === 'beetle') {
+        ctx.fillStyle = '#b91c1c';
+        ctx.beginPath(); ctx.arc(en.x + 17, en.y + 18, 16, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(en.x + 2, en.y + 18, 30, 10);
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath(); ctx.arc(en.vx > 0 ? en.x + 26 : en.x + 8, en.y + 12, 3, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(en.x, en.y + 8, 34, 16);
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(en.x + 17, en.y + 16, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(en.x - 4, en.y + 4, 42, 3);
+      }
+    }
+
+    // Goal Sign
+    if (lv.goalX) {
+      ctx.fillStyle = '#78350f'; ctx.fillRect(lv.goalX, 400, 10, 82);
+      ctx.fillStyle = '#fbbf24'; ctx.fillRect(lv.goalX - 24, 384, 58, 34);
+      ctx.fillStyle = '#451a03'; ctx.font = 'bold 14px "Microsoft JhengHei", sans-serif';
+      ctx.textAlign = 'center'; ctx.fillText('終點', lv.goalX + 5, 406);
+    }
+
+    // Boss & Falling Rocks
+    if (lv.boss && lv.boss.hp > 0) {
+      drawBoss(lv.boss);
+      for (const rk of lv.boss.rocks) {
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.38)';
+        ctx.beginPath(); ctx.ellipse(rk.x, 498, 16, 4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#64748b';
+        ctx.beginPath(); ctx.arc(rk.x, rk.y, rk.r, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // Player
+    drawLeopardCat(player.x, player.y, player.facing, player.invuln);
+
+    // Particles
+    for (const pt of state.particles) {
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+
+    // HUD
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
+    ctx.fillRect(14, 12, 430, 52);
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+    ctx.strokeRect(14, 12, 430, 52);
+
+    ctx.textAlign = 'left';
+    ctx.font = 'bold 15px "Microsoft JhengHei", sans-serif';
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillText(lv.name + (AUTOPLAY ? ' [自動通關中]' : ''), 26, 33);
+
+    // Hearts
+    for (let i = 0; i < player.maxHp; i++) {
+      ctx.fillStyle = i < player.hp ? '#ef4444' : '#334155';
+      ctx.font = '16px sans-serif';
+      ctx.fillText('♥', 26 + i * 20, 55);
+    }
+    ctx.fillStyle = '#fde047';
+    ctx.font = 'bold 14px "Microsoft JhengHei", sans-serif';
+    ctx.fillText(`漿果:${state.berriesTotal}  分數:${state.score}  時間:${state.elapsed.toFixed(1)}s`, 142, 55);
+
+    // Boss HP bar
+    if (lv.boss && lv.boss.hp > 0) {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+      ctx.fillRect(280, 74, 464, 26);
+      ctx.fillStyle = lv.boss.phase === 'exposed' ? '#f97316' : '#ef4444';
+      ctx.fillRect(284, 78, 456 * (lv.boss.hp / lv.boss.maxHp), 18);
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 13px "Microsoft JhengHei", sans-serif';
+      const statusTxt = lv.boss.phase === 'exposed' ? '（過熱破綻！快攻擊！）' : (lv.boss.phase === 'telegraph' ? '（準備衝撞！）' : '');
+      ctx.fillText(`${lv.boss.name} HP ${lv.boss.hp}/${lv.boss.maxHp} ${statusTxt}`, W / 2, 92);
+    }
+
+    // Overlays
+    if (state.mode === 'title') {
+      drawOverlay('山行者：石虎歸途',
+        `台灣原創 3 關橫向平台冒險｜最高分：${state.record.bestScore}｜最快通關：${state.record.bestTimeSec ?? '--'}s`,
+        '按 空白鍵 / Enter 或點擊開始遊戲');
+    } else if (state.mode === 'paused') {
+      drawOverlay('遊戲暫停', '休息一下，石虎正在竹林旁等候', '再按一次 P 繼續遊戲');
+    } else if (state.mode === 'transition') {
+      drawOverlay('關卡完成！', `準備前往第 ${state.levelIdx + 2} 關...`, '');
+    } else if (state.mode === 'victory') {
+      const r = window.__result || { cleared: true, seconds: state.elapsed.toFixed(2), deaths: state.deaths };
+      drawOverlay('🎉 恭喜通關！石虎平安返家！',
+        `通關結果：cleared=${r.cleared} ｜ 耗時 ${r.seconds} 秒 ｜ 失誤 ${r.deaths} 次 ｜ 總分 ${state.score}`,
+        `歷史最高分：${state.record.bestScore} ｜ 最快紀錄：${state.record.bestTimeSec}s（按 Enter 重玩）`);
+    } else if (state.mode === 'gameover') {
+      drawOverlay('挑戰失敗', `總分：${state.score} ｜ 耗時：${state.elapsed.toFixed(1)}s`, '按 Enter 重新挑戰');
+    }
+  }
+
+  function drawOverlay(title, sub, cta) {
+    ctx.fillStyle = 'rgba(7, 12, 20, 0.74)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fef08a';
+    ctx.font = 'bold 40px "Microsoft JhengHei", sans-serif';
+    ctx.fillText(title, W / 2, H / 2 - 42);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '19px "Microsoft JhengHei", sans-serif';
+    ctx.fillText(sub, W / 2, H / 2 + 12);
+    if (cta) {
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 17px "Microsoft JhengHei", sans-serif';
+      ctx.fillText(cta, W / 2, H / 2 + 56);
+    }
+  }
+
+  canvas.addEventListener('click', () => {
+    if (state.mode === 'title') startGame();
+    else if (state.mode === 'victory' || state.mode === 'gameover') restartGame();
+  });
+
+  // Expose read-only state inspector for verification script
+  window.__gameState = () => ({
+    mode: state.mode,
+    level: state.levelIdx + 1,
+    elapsed: Number(state.elapsed.toFixed(2)),
+    deaths: state.deaths,
+    score: state.score,
+    playerX: Math.round(player.x),
+    bossHp: currentLevel().boss ? currentLevel().boss.hp : null,
+  });
+
+  if (AUTOPLAY) {
+    loadLevel(0, true);
+  }
+
+  // Main loop with fixed 1/60 substeps for deterministic physics
+  let lastTs = performance.now();
+  let acc = 0;
+  function frame(ts) {
+    const rawDt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    acc += rawDt;
+    const stepDt = 1 / 60;
+    while (acc >= stepDt) {
+      step(stepDt);
+      acc -= stepDt;
+    }
+    render();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

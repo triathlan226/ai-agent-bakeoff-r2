@@ -1,0 +1,19 @@
+{
+  "cleared": true,
+  "seconds": 65.92,
+  "deaths": 0,
+  "window___result": {
+    "cleared": true,
+    "seconds": 65.92,
+    "deaths": 0
+  },
+  "run_info": {
+    "url": "game.html?autoplay=1（實際速度，turbo=1）",
+    "browser": "Google Chrome 158（Playwright 驅動、headless）",
+    "wall_clock_seconds": 72.2,
+    "fish_collected": 14,
+    "death_log": [],
+    "page_errors": [],
+    "note": "seconds 為遊戲內計時（固定 1/60 秒物理步數 ÷ 60，不含標題畫面與暫停）；物理為確定性，16 倍速測試得到完全相同結果。"
+  }
+}

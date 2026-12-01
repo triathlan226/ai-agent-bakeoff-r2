@@ -1,0 +1,25 @@
+{
+  "duration_seconds": 10,
+  "total_frames": 601,
+  "avg_fps": 60.09,
+  "min_fps": 60,
+  "max_fps": 60.86,
+  "per_second_fps": [
+    60.86,
+    60.01,
+    60,
+    60.02,
+    60,
+    60,
+    60,
+    60.02,
+    60
+  ],
+  "fps": 59.96,
+  "renderWidth": 1920,
+  "renderHeight": 1080,
+  "viewportWidth": 1920,
+  "viewportHeight": 1080,
+  "renderScale": 1,
+  "console_errors": []
+}

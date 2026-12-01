@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>合歡山的冬夜</title>
+<style>
+  :root { --ink:#e8f0ff; --muted:#9fb3d1; --bg:#020611; }
+  html,body { margin:0; height:100%; background:var(--bg); overflow:hidden; font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif; color:var(--ink); }
+  canvas { position:fixed; inset:0; width:100vw; height:100vh; display:block; }
+  #fps { position:fixed; top:12px; right:14px; padding:6px 10px; border-radius:8px; background:#0009; font:600 14px/1.4 Consolas,'Noto Sans TC','Microsoft JhengHei',monospace;
+    color:#b6ffcf; text-align:right; white-space:pre; pointer-events:none; }
+  #title { position:fixed; left:18px; bottom:16px; pointer-events:none; text-shadow:0 2px 8px #000; }
+  #title h1 { margin:0; font-size:28px; letter-spacing:4px; font-weight:700; }
+  #title p { margin:4px 0 0; font-size:13px; color:var(--muted); }
+  #err { position:fixed; inset:0; display:none; align-items:center; justify-content:center; font-size:20px; padding:16px; text-align:center; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="fps">FPS --</div>
+<div id="title"><h1>合歡山的冬夜</h1><p>滑鼠左右移動：改變視角　上下移動：改變極光強度</p></div>
+<div id="err"></div>
+<script id="vs" type="x-shader/x-vertex">#version 300 es
+in vec2 aPos;
+void main() { gl_Position = vec4(aPos, 0.0, 1.0); }
+</script>
+<script id="fs" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+uniform vec2 uRes;      // 算繪解析度（像素）
+uniform float uTime;
+uniform float uYaw;     // 視角（-1..1，平滑後）
+uniform float uAur;     // 極光強度（0.15..1.8）
+uniform int uLoad;      // 僅供驗證自動降解析度用的額外負載（預設 0）
+out vec4 outColor;
+
+// ---------- 雜湊與雜訊（無 sin 雜湊，精度穩定） ----------
+float hash11(float p) { p = fract(p * 0.1031); p *= p + 33.33; p *= p + p; return fract(p); }
+float hash12(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+vec2 hash22(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.xx + p3.yz) * p3.zy); }
+float vnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash12(i), hash12(i + vec2(1, 0)), u.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), u.x), u.y);
+}
+float fbm(vec2 p, int oct) {
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 5; i++) { if (i >= oct) break; s += a * vnoise(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; }
+  return s;
+}
+float n1(float x) { float i = floor(x), f = fract(x); return mix(hash11(i), hash11(i + 1.0), f * f * (3.0 - 2.0 * f)); }
+// 山稜：以絕對值折疊的 1D fbm 形成尖峰
+float ridge(float x, int oct) {
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 5; i++) { if (i >= oct) break; s += a * (1.0 - abs(n1(x) * 2.0 - 1.0)); x = x * 2.1 + 3.7; a *= 0.48; }
+  return s;
+}
+
+// ---------- 天空 ----------
+vec3 stars(vec2 q, float t, float band) {
+  vec3 c = vec3(0.0);
+  for (int L = 0; L < 2; L++) {
+    float s = L == 0 ? 90.0 : 190.0;
+    vec2 g = q * s; vec2 id = floor(g); vec2 f = fract(g);
+    float h = hash12(id + float(L) * 17.0);
+    float thr = mix(0.92, 0.80, band) + float(L) * 0.03;
+    if (h > thr) {
+      vec2 off = hash22(id * 1.3 + 4.1) * 0.7 + 0.15;
+      float cellPx = uRes.y / s;
+      float d = length(f - off) * cellPx;
+      float tw = 0.55 + 0.45 * sin(t * (1.5 + h * 6.0) + h * 91.0);
+      float b = exp(-d * d * (L == 0 ? 0.9 : 1.6)) * tw * (L == 0 ? 1.0 : 0.6) * (0.4 + (h - thr) / (1.0 - thr));
+      vec3 tint = mix(vec3(0.75, 0.85, 1.0), vec3(1.0, 0.88, 0.7), hash11(h * 77.0));
+      c += tint * b;
+    }
+  }
+  return c;
+}
+vec3 milkyWay(vec2 q, out float band) {
+  vec2 dir = normalize(vec2(1.0, 0.55));
+  vec2 nrm = vec2(-dir.y, dir.x);
+  float d = dot(q - vec2(0.2, 0.75), nrm);
+  float w = fbm(q * 3.0 + 5.0, 3);
+  band = exp(-d * d / (0.018 + 0.02 * w));
+  float dust = fbm(q * 9.0 + vec2(2.0, 7.0), 4);
+  float glow = band * (0.35 + 0.65 * w) * (1.0 - smoothstep(0.45, 0.75, dust) * 0.85);
+  return vec3(0.55, 0.52, 0.62) * glow * 0.35 + vec3(0.3, 0.32, 0.45) * band * 0.08;
+}
+vec3 aurora(vec2 q, float t) {
+  vec3 c = vec3(0.0);
+  for (int k = 0; k < 6; k++) {
+    float z = float(k) / 6.0;
+    float x = q.x * (0.8 + z * 0.35) + float(k) * 1.37;
+    // 光簾下緣：大尺度波動＋雜訊，形成彎曲的緞帶
+    float base = 0.60 + 0.09 * z + 0.07 * sin(x * 1.7 + t * 0.11 + float(k) * 2.0)
+               + 0.10 * (fbm(vec2(x * 0.9 + t * 0.04, t * 0.025 + float(k) * 3.1), 2) - 0.5);
+    float d = q.y - base;
+    if (d < -0.02 || d > 0.5) continue;
+    float curtain = smoothstep(-0.02, 0.006, d) * exp(-max(d, 0.0) * (6.5 + 3.0 * z));
+    float rays = 0.35 + 0.65 * vnoise(vec2(x * (34.0 + float(k) * 7.0) + t * 0.4, q.y * 2.0 + t * 0.1));
+    // 光簾在水平方向斷續（有亮有暗的皺褶）
+    float fold = smoothstep(0.32, 0.78, vnoise(vec2(x * 1.4 - t * 0.09, float(k) * 5.0 + t * 0.02)));
+    vec3 col = mix(vec3(0.10, 1.0, 0.42), vec3(0.55, 0.16, 0.85), smoothstep(0.02, 0.22, d));
+    col += vec3(0.9, 0.2, 0.35) * smoothstep(0.004, -0.015, d) * 0.6;   // 下緣淡淡的粉紅
+    c += col * curtain * rays * fold * (0.42 - z * 0.2);
+  }
+  return c;
+}
+
+void main() {
+  vec2 frag = gl_FragCoord.xy;
+  float aspect = uRes.x / uRes.y;
+  vec2 uv = frag / uRes;
+  vec2 p = vec2((uv.x - 0.5) * aspect, uv.y);
+  float t = uTime;
+  float yaw = uYaw;
+  float e = 1.5 / uRes.y;
+
+  // 山稜高度（越近視差越大）
+  float xFar = p.x + yaw * 0.08, xMid = p.x + yaw * 0.16, xNear = p.x + yaw * 0.30;
+  float hFar = 0.36 + 0.12 * ridge(xFar * 1.3 + 10.0, 4);
+  float hMid = 0.25 + 0.14 * ridge(xMid * 1.8 + 3.0, 4);
+  float peak = 0.11 * exp(-pow((xNear - 0.25) * 2.6, 2.0));                 // 主峰
+  float hNear = 0.06 + 0.16 * ridge(xNear * 2.4 + 7.0, 5) + peak;
+
+  // 天空（只在遠山之上計算，以節省效能）
+  vec3 col;
+  vec2 q = vec2(p.x + yaw * 0.04, p.y);
+  float auroraGlow = 0.0;
+  if (p.y > hFar - 2.0 * e) {
+    vec3 sky = mix(vec3(0.0045, 0.010, 0.026), vec3(0.0012, 0.0018, 0.007), smoothstep(0.3, 1.0, p.y));
+    sky += vec3(0.020, 0.035, 0.050) * exp(-(p.y - hFar) * 10.0);           // 地平線氣輝
+    float band;
+    sky += milkyWay(q, band);
+    sky += stars(q, t, band);
+    vec3 au = aurora(q, t) * uAur;
+    for (int i = 0; i < 32; i++) { if (i >= uLoad) break; au += aurora(q + float(i) * 0.001, t) * 1e-5; }
+    sky += au;
+    col = sky;
+  } else col = vec3(0.0);
+  auroraGlow = uAur * (0.6 + 0.4 * vnoise(vec2(q.x * 1.5 + t * 0.05, 1.0)));
+
+  // 遠山
+  float mFar = 1.0 - smoothstep(hFar - e, hFar + e, p.y);
+  vec3 farCol = mix(vec3(0.010, 0.016, 0.030), vec3(0.014, 0.030, 0.034), auroraGlow * 0.4) * (0.75 + 0.25 * smoothstep(hFar - 0.08, hFar, p.y));
+  col = mix(col, farCol, mFar);
+
+  // 雲海（兩層，緩慢流動，位於山谷）
+  for (int L = 0; L < 2; L++) {
+    float xL = L == 0 ? xFar * 0.6 + xMid * 0.4 : xMid * 0.5 + xNear * 0.5;
+    float top = (L == 0 ? 0.315 : 0.215) + 0.025 * (fbm(vec2(xL * 2.5 + t * 0.015 * (L == 0 ? 1.0 : 1.6), t * 0.01), 3) - 0.5);
+    if (p.y < top + 0.03 && p.y > top - 0.16) {
+      float dens = fbm(vec2(xL * 5.0 - t * (L == 0 ? 0.025 : 0.04), p.y * 16.0 + t * 0.03), 4);
+      float a = smoothstep(top + 0.012, top - 0.035, p.y + (dens - 0.5) * 0.04);
+      a *= smoothstep(0.25, 0.6, dens + 0.25);
+      vec3 cl = mix(vec3(0.05, 0.065, 0.10), vec3(0.20, 0.23, 0.31), dens);
+      cl += vec3(0.02, 0.10, 0.05) * auroraGlow * smoothstep(top - 0.05, top, p.y) * 0.6;  // 極光映在雲頂
+      col = mix(col, cl * 0.8, clamp(a, 0.0, 1.0) * (L == 0 ? 0.85 : 0.92));
+    }
+    if (L == 0) {
+      float mMid = 1.0 - smoothstep(hMid - e, hMid + e, p.y);
+      vec3 midCol = mix(vec3(0.005, 0.008, 0.016), vec3(0.008, 0.018, 0.020), auroraGlow * 0.35);
+      // 中景山稜上的山屋燈火
+      vec2 lp = vec2(xMid + 0.55, p.y);
+      float hm = 0.25 + 0.14 * ridge(-0.55 * 1.8 + 3.0, 4);
+      float lights = 0.0;
+      for (int i = 0; i < 3; i++) { vec2 c0 = vec2(float(i) * 0.012, hm - 0.006 - float(i % 2) * 0.004); lights += exp(-dot(lp - c0, lp - c0) * 3.0e5 / (1.0 + float(i))); }
+      midCol += vec3(1.0, 0.7, 0.35) * lights * (0.8 + 0.2 * sin(t * 3.0));
+      col = mix(col, midCol, mMid);
+    }
+  }
+
+  // 近景山稜（積雪）
+  float mNear = 1.0 - smoothstep(hNear - e, hNear + e, p.y);
+  float edgeN = vnoise(vec2(xNear * 40.0, 0.0));
+  float snowLine = smoothstep(hNear - 0.022 - 0.018 * edgeN, hNear - 0.016 - 0.018 * edgeN, p.y);
+  float patches = smoothstep(0.62, 0.70, fbm(vec2(xNear * 18.0, p.y * 22.0), 3)) * smoothstep(hNear - 0.12, hNear - 0.03, p.y);
+  float snow = max(snowLine, patches);
+  float snowTex = vnoise(vec2(xNear * 70.0, p.y * 70.0));
+  vec3 nearCol = vec3(0.0025, 0.0035, 0.007) + vec3(0.004, 0.005, 0.008) * fbm(vec2(xNear * 30.0, p.y * 30.0), 2);
+  nearCol = mix(nearCol, vec3(0.16, 0.19, 0.26) * (0.8 + 0.2 * snowTex) + vec3(0.01, 0.05, 0.03) * auroraGlow, snow);
+  col = mix(col, nearCol, mNear);
+
+  // 色調映射＋暗角
+  col = 1.0 - exp(-col * 1.1);
+  col *= 1.0 - 0.25 * pow(length(uv - 0.5) * 1.2, 2.0);
+  col = pow(col, vec3(1.0 / 2.2));
+  // 遞色，避免夜空色帶
+  col += (hash12(frag + fract(t) * 100.0) - 0.5) / 255.0;
+  outColor = vec4(col, 1.0);
+}
+</script>
+<script>
+'use strict';
+const cv = document.getElementById('cv');
+const fpsEl = document.getElementById('fps');
+const gl = cv.getContext('webgl2', { antialias:false, alpha:false, depth:false, stencil:false, powerPreference:'high-performance', preserveDrawingBuffer:true });
+function fail(msg) { const e = document.getElementById('err'); e.style.display = 'flex'; e.textContent = msg; throw new Error(msg); }
+if (!gl) fail('此瀏覽器不支援 WebGL2，無法顯示畫面。');
+
+function compile(type, src) {
+  const s = gl.createShader(type); gl.shaderSource(s, src.trim()); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) fail('著色器編譯失敗：' + gl.getShaderInfoLog(s));
+  return s;
+}
+const prog = gl.createProgram();
+gl.attachShader(prog, compile(gl.VERTEX_SHADER, document.getElementById('vs').textContent));
+gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, document.getElementById('fs').textContent));
+gl.bindAttribLocation(prog, 0, 'aPos');
+gl.linkProgram(prog);
+if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) fail('著色器連結失敗：' + gl.getProgramInfoLog(prog));
+gl.useProgram(prog);
+const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+const vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); // 單一大三角形覆蓋全畫面
+gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+const U = { res:gl.getUniformLocation(prog, 'uRes'), time:gl.getUniformLocation(prog, 'uTime'), yaw:gl.getUniformLocation(prog, 'uYaw'), aur:gl.getUniformLocation(prog, 'uAur'), load:gl.getUniformLocation(prog, 'uLoad') };
+
+// ---------- 互動 ----------
+const Q = new URLSearchParams(location.search);
+const LOAD = Math.max(0, Math.min(32, parseInt(Q.get('load') || '0', 10) || 0));
+let targetYaw = 0, yaw = 0, targetAur = 1.0, aur = 1.0;
+function onMove(x, y) { targetYaw = (x / innerWidth) * 2 - 1; targetAur = 0.15 + 1.65 * (1 - y / innerHeight); }
+addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
+addEventListener('touchmove', e => { const t = e.touches[0]; onMove(t.clientX, t.clientY); }, { passive:true });
+
+// ---------- 自動降解析度 ----------
+// scale = 算繪解析度 / 顯示解析度。每 0.5 秒評估：低於 52 FPS 就降 15%，連續 3 次高於 58.5 FPS 才回升 8%（遲滯避免來回震盪）。
+const fixedScale = Q.has('scale') ? Math.max(0.2, Math.min(1, parseFloat(Q.get('scale')))) : null;
+let scale = fixedScale || 1.0, goodWindows = 0, ceiling = 1.0, ceilingUntil = 0;
+const dpr = 1; // 以 CSS 像素為顯示解析度基準（1920×1080 視窗即 1920×1080）
+function resize() {
+  const w = Math.max(1, Math.round(innerWidth * dpr * scale)), h = Math.max(1, Math.round(innerHeight * dpr * scale));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  gl.viewport(0, 0, w, h);
+}
+addEventListener('resize', resize); resize();
+
+const stats = { frames:[], scaleLog:[{ t:0, scale, w:cv.width, h:cv.height }] };
+window.__aurora = stats;
+let winStart = performance.now(), winFrames = 0, last = performance.now(), fpsShown = 0;
+const t0 = performance.now();
+function frame(now) {
+  const dt = now - last; last = now;
+  stats.frames.push({ t:now - t0, dt, w:cv.width, h:cv.height });
+  if (stats.frames.length > 20000) stats.frames.shift();
+  yaw += (targetYaw - yaw) * 0.05; aur += (targetAur - aur) * 0.05;
+  gl.uniform2f(U.res, cv.width, cv.height);
+  gl.uniform1f(U.time, (now - t0) / 1000 + (Q.has('t') ? parseFloat(Q.get('t')) : 0));
+  gl.uniform1f(U.yaw, yaw);
+  gl.uniform1f(U.aur, aur);
+  gl.uniform1i(U.load, LOAD);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  winFrames++;
+  if (now - winStart >= 500) {
+    const fps = winFrames * 1000 / (now - winStart);
+    fpsShown = fps; winStart = now; winFrames = 0;
+    if (!fixedScale) {
+      if (fps < 52 && scale > 0.3) {
+        // 跑不動：記住失敗的解析度，15 秒內回升不得超過它的 95%
+        ceiling = scale * 0.95; ceilingUntil = now + 15000;
+        scale = Math.max(0.3, scale * 0.85); goodWindows = 0; resize(); stats.scaleLog.push({ t:now - t0, scale, w:cv.width, h:cv.height, fps });
+      } else if (fps > 58.5 && scale < 1) {
+        const cap = now < ceilingUntil ? ceiling : 1;
+        const next = Math.min(1, scale * 1.08, cap);
+        if (++goodWindows >= 6 && next > scale + 0.005) { scale = next; goodWindows = 0; resize(); stats.scaleLog.push({ t:now - t0, scale, w:cv.width, h:cv.height, fps }); }
+      } else goodWindows = 0;
+    }
+    fpsEl.textContent = `FPS ${fps.toFixed(1)}\n算繪 ${cv.width}×${cv.height}（${Math.round(scale * 100)}%）`;
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

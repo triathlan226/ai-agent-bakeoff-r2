@@ -1,0 +1,413 @@
+{
+  "method": "Playwright Chromium 載入 SVG，以 SVGSVGElement.pauseAnimations()+setCurrentTime(t) 定格，用 getScreenCTM() 取得腳掌群組原點（腳掌接觸中心）與踏板群組原點（踏板中心）的螢幕座標，計算歐氏距離。",
+  "threshold_px": 4,
+  "frames": [
+    {
+      "frame": 0,
+      "t_sec": 0.0,
+      "left_foot_px": [
+        526,
+        612
+      ],
+      "left_pedal_px": [
+        526,
+        612
+      ],
+      "left_distance_px": 0.0,
+      "right_foot_px": [
+        570,
+        612
+      ],
+      "right_pedal_px": [
+        570,
+        612
+      ],
+      "right_distance_px": 0.0,
+      "left_knee_px": [
+        570.57,
+        538.21
+      ],
+      "right_knee_px": [
+        582.03,
+        524.39
+      ],
+      "near_layer_x": 0,
+      "far_layer_x": 0
+    },
+    {
+      "frame": 1,
+      "t_sec": 0.3333,
+      "left_foot_px": [
+        537,
+        592.947
+      ],
+      "left_pedal_px": [
+        537,
+        592.947
+      ],
+      "left_distance_px": 0.0004,
+      "right_foot_px": [
+        559,
+        631.053
+      ],
+      "right_pedal_px": [
+        559,
+        631.053
+      ],
+      "right_distance_px": 0.0004,
+      "left_knee_px": [
+        584.13,
+        521.05
+      ],
+      "right_knee_px": [
+        565.66,
+        542.62
+      ],
+      "near_layer_x": -117.286,
+      "far_layer_x": -58.643
+    },
+    {
+      "frame": 2,
+      "t_sec": 0.6667,
+      "left_foot_px": [
+        559.0,
+        592.947
+      ],
+      "left_pedal_px": [
+        559.0,
+        592.947
+      ],
+      "left_distance_px": 0.0004,
+      "right_foot_px": [
+        537.0,
+        631.053
+      ],
+      "right_pedal_px": [
+        537.0,
+        631.053
+      ],
+      "right_distance_px": 0.0004,
+      "left_knee_px": [
+        589.25,
+        510.99
+      ],
+      "right_knee_px": [
+        560.62,
+        546.49
+      ],
+      "near_layer_x": -234.572,
+      "far_layer_x": -117.286
+    },
+    {
+      "frame": 3,
+      "t_sec": 1.0,
+      "left_foot_px": [
+        570,
+        612
+      ],
+      "left_pedal_px": [
+        570,
+        612
+      ],
+      "left_distance_px": 0.0,
+      "right_foot_px": [
+        526,
+        612
+      ],
+      "right_pedal_px": [
+        526,
+        612
+      ],
+      "right_distance_px": 0.0,
+      "left_knee_px": [
+        582.03,
+        524.39
+      ],
+      "right_knee_px": [
+        570.57,
+        538.21
+      ],
+      "near_layer_x": -351.858,
+      "far_layer_x": -175.929
+    },
+    {
+      "frame": 4,
+      "t_sec": 1.3333,
+      "left_foot_px": [
+        559,
+        631.053
+      ],
+      "left_pedal_px": [
+        559,
+        631.053
+      ],
+      "left_distance_px": 0.0004,
+      "right_foot_px": [
+        537,
+        592.947
+      ],
+      "right_pedal_px": [
+        537,
+        592.947
+      ],
+      "right_distance_px": 0.0004,
+      "left_knee_px": [
+        565.66,
+        542.62
+      ],
+      "right_knee_px": [
+        584.13,
+        521.05
+      ],
+      "near_layer_x": -469.144,
+      "far_layer_x": -234.572
+    },
+    {
+      "frame": 5,
+      "t_sec": 1.6667,
+      "left_foot_px": [
+        537.0,
+        631.053
+      ],
+      "left_pedal_px": [
+        537.0,
+        631.053
+      ],
+      "left_distance_px": 0.0004,
+      "right_foot_px": [
+        559.0,
+        592.947
+      ],
+      "right_pedal_px": [
+        559.0,
+        592.947
+      ],
+      "right_distance_px": 0.0004,
+      "left_knee_px": [
+        560.62,
+        546.49
+      ],
+      "right_knee_px": [
+        589.25,
+        510.99
+      ],
+      "near_layer_x": -586.43,
+      "far_layer_x": -293.215
+    },
+    {
+      "frame": 6,
+      "t_sec": 2.0,
+      "left_foot_px": [
+        526,
+        612
+      ],
+      "left_pedal_px": [
+        526,
+        612
+      ],
+      "left_distance_px": 0.0,
+      "right_foot_px": [
+        570,
+        612
+      ],
+      "right_pedal_px": [
+        570,
+        612
+      ],
+      "right_distance_px": 0.0,
+      "left_knee_px": [
+        570.57,
+        538.21
+      ],
+      "right_knee_px": [
+        582.03,
+        524.39
+      ],
+      "near_layer_x": -703.717,
+      "far_layer_x": -351.858
+    },
+    {
+      "frame": 7,
+      "t_sec": 2.3333,
+      "left_foot_px": [
+        537,
+        592.947
+      ],
+      "left_pedal_px": [
+        537,
+        592.947
+      ],
+      "left_distance_px": 0.0004,
+      "right_foot_px": [
+        559,
+        631.053
+      ],
+      "right_pedal_px": [
+        559,
+        631.053
+      ],
+      "right_distance_px": 0.0004,
+      "left_knee_px": [
+        584.13,
+        521.05
+      ],
+      "right_knee_px": [
+        565.66,
+        542.62
+      ],
+      "near_layer_x": -821.003,
+      "far_layer_x": -410.501
+    },
+    {
+      "frame": 8,
+      "t_sec": 2.6667,
+      "left_foot_px": [
+        559.0,
+        592.947
+      ],
+      "left_pedal_px": [
+        559.0,
+        592.947
+      ],
+      "left_distance_px": 0.0004,
+      "right_foot_px": [
+        537.0,
+        631.053
+      ],
+      "right_pedal_px": [
+        537.0,
+        631.053
+      ],
+      "right_distance_px": 0.0004,
+      "left_knee_px": [
+        589.25,
+        510.99
+      ],
+      "right_knee_px": [
+        560.62,
+        546.49
+      ],
+      "near_layer_x": -938.289,
+      "far_layer_x": -469.144
+    },
+    {
+      "frame": 9,
+      "t_sec": 3.0,
+      "left_foot_px": [
+        570,
+        612
+      ],
+      "left_pedal_px": [
+        570,
+        612
+      ],
+      "left_distance_px": 0.0,
+      "right_foot_px": [
+        526,
+        612
+      ],
+      "right_pedal_px": [
+        526,
+        612
+      ],
+      "right_distance_px": 0.0,
+      "left_knee_px": [
+        582.03,
+        524.39
+      ],
+      "right_knee_px": [
+        570.57,
+        538.21
+      ],
+      "near_layer_x": -1055.575,
+      "far_layer_x": -527.788
+    },
+    {
+      "frame": 10,
+      "t_sec": 3.3333,
+      "left_foot_px": [
+        559,
+        631.053
+      ],
+      "left_pedal_px": [
+        559,
+        631.053
+      ],
+      "left_distance_px": 0.0004,
+      "right_foot_px": [
+        537,
+        592.947
+      ],
+      "right_pedal_px": [
+        537,
+        592.947
+      ],
+      "right_distance_px": 0.0004,
+      "left_knee_px": [
+        565.66,
+        542.62
+      ],
+      "right_knee_px": [
+        584.13,
+        521.05
+      ],
+      "near_layer_x": -1172.861,
+      "far_layer_x": -586.431
+    },
+    {
+      "frame": 11,
+      "t_sec": 3.6667,
+      "left_foot_px": [
+        537.0,
+        631.053
+      ],
+      "left_pedal_px": [
+        537.0,
+        631.053
+      ],
+      "left_distance_px": 0.0004,
+      "right_foot_px": [
+        559.0,
+        592.947
+      ],
+      "right_pedal_px": [
+        559.0,
+        592.947
+      ],
+      "right_distance_px": 0.0004,
+      "left_knee_px": [
+        560.62,
+        546.49
+      ],
+      "right_knee_px": [
+        589.25,
+        510.99
+      ],
+      "near_layer_x": -1290.147,
+      "far_layer_x": -645.074
+    }
+  ],
+  "max_distance_12_frames_px": 0.0004,
+  "dense_check_389_samples_every_1_97s": {
+    "max_foot_pedal_distance_px": 0.0078,
+    "max_thigh_shin_joint_gap_px": 0,
+    "knee_angle_range_deg": [
+      82.28,
+      134.72
+    ],
+    "max_background_vs_wheel_slip_px": 0.0004
+  },
+  "physics": {
+    "wheel_radius_px": 56.0,
+    "wheel_revs_per_cycle": 4,
+    "crank_revs_per_cycle": 2,
+    "near_layer_shift_per_cycle_px": 1407.4335,
+    "far_layer_shift_per_cycle_px": 703.7168,
+    "parallax_ratio_far_to_near": 0.5
+  },
+  "loop_check": {
+    "t0_vs_t4_max_pixel_diff": 0,
+    "t0_vs_t3.999_mean_abs_diff": 0.4657
+  },
+  "pass": true
+}

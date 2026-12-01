@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>山嵐露營季</title>
+<style>
+:root{--paper:#f6f1e7;--ink:#24332b;--green:#2f6b4f;--gold:#f2c14e;--muted:#6b776f;--border:#e6dccb;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:var(--paper);font-synthesis:none}
+*{box-sizing:border-box}body{margin:0}button,a{font:inherit;color:inherit}button{cursor:pointer}a{text-decoration:none}a:focus-visible,button:focus-visible{outline:3px solid #8f512e;outline-offset:4px}
+.wrap{width:min(1200px,calc(100% - 48px));margin-inline:auto}
+.site-header{height:88px;display:flex;justify-content:space-between;align-items:center;gap:15px}
+.brand{display:flex;align-items:center;gap:12px;white-space:nowrap;font-size:24px;font-weight:900}
+.brand svg{width:40px;height:40px;flex:none}
+.nav{display:flex;align-items:center;gap:40px;color:#4d5c53;font-weight:500;font-size:17px;white-space:nowrap}
+.nav button{padding:0;background:none;border:0}
+.nav a:hover,.nav button:hover{text-decoration:underline;text-underline-offset:5px}
+.cta,.action,.pick{display:inline-flex;align-items:center;justify-content:center;border:0;font-weight:700}
+.cta{padding:0 26px;height:48px;border-radius:100px;background:var(--ink);color:#fff;white-space:nowrap}
+.hero{position:relative;isolation:isolate;overflow:hidden;margin-top:16px;height:560px;border-radius:32px;background:linear-gradient(to bottom,#f7c87e 0%,#ee9a6a 55%,#c96b5b 100%)}
+.landscape{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.landscape.mobile{display:none}
+.hero-inner{padding:84px 80px}
+.season{display:inline-flex;align-items:center;padding:0 16px;min-height:33px;border-radius:99px;background:#fdf1e4;color:#9b4a35;font-size:15px;font-weight:700}
+h1{margin:22px 0 18px;font-size:68px;line-height:1.15;font-weight:900;color:#2b1f1a}
+.lead{font-size:20px;line-height:34px;color:#4a2f25;margin:0;max-width:570px}
+.actions{display:flex;gap:16px;margin-top:34px}
+.action{padding:0 34px;height:58px;border-radius:14px;background:var(--ink);color:#fff;font-size:18px}
+.action.secondary{background:#fff;color:var(--ink)}
+.metrics{position:relative;margin:-56px 80px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+.metric{min-height:124px;border-radius:20px;background:#fff;padding:24px 28px;box-shadow:0 12px 32px #24332b20}
+.metric strong{display:block;font-size:36px;line-height:53px;font-weight:800;color:var(--green);white-space:nowrap}
+.metric span{display:block;font-size:16px;line-height:23px;color:var(--muted)}
+.features,.pricing{margin-top:109px;scroll-margin-top:20px}
+.section-head{text-align:center;margin-block:0 48px}
+.section-head h2{margin:0;font-size:40px;line-height:60px;font-weight:900}
+.section-head p{margin:10px 0 0;font-size:18px;line-height:27px;color:var(--muted);position:relative;top:1px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.feature{background:#fff;border-radius:24px;min-height:251px;padding:36px 32px 31px}
+.feature .tag{display:grid;place-items:center;width:56px;height:56px;border-radius:16px;background:var(--green);color:#fff;font-size:28px;font-weight:900}
+.feature:nth-child(2) .tag{background:#e07a52}
+.feature:nth-child(3) .tag{background:#3d5a80}
+.feature h3{font-size:24px;line-height:36px;margin:22px 0 9px;font-weight:700}
+.feature p{font-size:16px;line-height:28px;color:#5c6a62;margin:0}
+.plans{align-items:end}
+.plan{height:387px;position:relative;background:#fff;border:2px solid var(--border);border-radius:24px;padding:36px 32px 32px}
+.plan.featured{height:437px;background:var(--ink);border-color:var(--ink);color:#fff;padding-top:18px}
+.plan h3{font-size:20px;line-height:30px;font-weight:700;margin:0}
+.recommend{width:max-content;background:var(--gold);color:var(--ink);min-height:27px;border-radius:100px;display:flex;align-items:center;padding:0 12px;font-size:13px;font-weight:900;margin-bottom:7px}
+.price{font-size:48px;font-weight:800;line-height:66px;margin:15px 0 8px;white-space:nowrap}
+.price small{font-size:16px;color:var(--muted);font-weight:500}
+.featured .price small{color:#b5beb8}
+.plan ul{list-style:none;margin:0;padding:0;font-size:16px;line-height:33.6px}
+.plan li::before{content:"✓";color:#3e986e;font-weight:700;display:inline-block;margin-right:4px}
+.plan.featured li::before{color:var(--gold)}
+.pick{position:absolute;bottom:36px;left:32px;right:32px;height:52px;border-radius:12px;background:var(--paper);font-size:16px;font-weight:700}
+.featured .pick{background:var(--gold);color:var(--ink)}
+.testimony{margin-top:110px;background:var(--green);border-radius:32px;min-height:267px;padding:64px 80px;display:grid;grid-template-columns:minmax(0,720fr) minmax(0,260fr);gap:60px;align-items:center;color:#fff}
+.testimony blockquote{margin:0;font-size:30px;font-weight:700;line-height:48px}
+.reviewer{display:flex;flex-direction:column;align-items:flex-start}
+.avatar{width:72px;height:72px;border-radius:100%;background:var(--gold);color:var(--ink);display:grid;place-items:center;font-size:28px;font-weight:900;margin-bottom:11px}
+.reviewer strong{font-size:20px;line-height:30px;position:relative;top:3px}
+.reviewer span:last-child{color:#d2e0d6;font-size:15px;line-height:26px;font-weight:500;position:relative;top:2px}
+.site-footer{margin-top:90px;min-height:106px;border-top:1px solid #ddd2bf;display:flex;justify-content:space-between;align-items:flex-start;padding:34px 0 35px;gap:10px;color:#7a857e;font-size:15px;line-height:25px}
+dialog{width:min(560px,calc(100vw - 36px));border:1px solid var(--border);border-radius:20px;padding:28px;background:#fff;color:var(--ink);box-shadow:0 18px 70px #24332b5b}dialog::backdrop{background:#16261eb3}
+dialog h2{margin:0 52px 12px 0;font-size:26px}dialog p{line-height:1.65}dialog button.close{position:absolute;right:16px;top:17px;border:0;border-radius:8px;background:var(--paper);padding:7px 12px}dialog svg{width:100%;border-radius:10px;display:block}dialog summary{cursor:pointer;font-weight:700;margin:13px 0 5px}dialog details p{margin:0 0 9px}
+.tour-move{animation:pan 8s ease-in-out infinite alternate;transform-origin:center}
+@keyframes pan{0%{transform:scale(1.06) translateX(-7px)}100%{transform:scale(1.25) translateX(12px)}}
+@media (prefers-reduced-motion:reduce){.tour-move{animation:none}}
+@media(max-width:1010px){
+ .nav{gap:22px}.hero-inner{padding-inline:55px}.metrics{margin-inline:50px}
+ .metric{padding-inline:18px}.metric strong{font-size:32px}
+ .cards{gap:16px}.feature{padding-inline:24px}
+ .plan,.plan.featured{padding-inline:22px}.pick{left:22px;right:22px}
+ .testimony{padding-inline:50px;gap:40px}
+}
+@media(max-width:730px){
+ .wrap{width:calc(100% - 36px)}.site-header{height:auto;min-height:89px;flex-wrap:wrap;padding:14px 0 0;gap:10px}
+ .brand{font-size:21px;gap:8px}.brand svg{width:32px;height:32px}
+ .cta{font-size:14px;padding:0 14px;height:40px}
+ .nav{order:3;width:100%;justify-content:space-between;gap:6px;font-size:14px;padding:3px 1px 6px}
+ .hero{height:510px;border-radius:24px;margin-top:11px}
+ .landscape.desktop{display:none}.landscape.mobile{display:block}
+ .hero-inner{padding:38px 24px}.season{padding:0 12px;min-height:30px;font-size:13px}
+ h1{font-size:clamp(36px,10.5vw,58px);margin:18px 0 16px}
+ .lead{font-size:16px;line-height:27px}.lead br{display:none}
+ .actions{margin-top:21px;gap:8px;flex-wrap:wrap}.action{height:47px;padding:0 13px;font-size:14px;border-radius:10px}
+ .metrics{margin:-49px 13px 0;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric{min-height:81px;padding:13px 15px;border-radius:14px;box-shadow:0 9px 25px #24332b1f}
+ .metric strong{font-size:26px;line-height:34px}.metric span{font-size:13px;line-height:20px}
+ .features,.pricing{margin-top:64px}
+ .section-head{margin-bottom:25px}.section-head h2{font-size:26px;line-height:39px}.section-head p{font-size:15px;line-height:24px;margin-top:6px}
+ .cards{grid-template-columns:1fr;gap:13px}
+ .feature{min-height:0;padding:22px;border-radius:18px}
+ .feature .tag{width:45px;height:45px;border-radius:12px;font-size:22px}
+ .feature h3{font-size:21px;line-height:29px;margin:12px 0 4px}
+ .feature p{font-size:15px;line-height:25px}.plan,.plan.featured{height:330px}
+ .plan,.plan.featured{border-radius:18px}.plan.featured{height:376px;padding-top:20px}
+ .plan .price{font-size:40px;line-height:57px;margin:6px 0 12px}
+ .plan ul{line-height:29px}.pick{bottom:24px;height:45px}
+ .testimony{margin-top:63px;min-height:0;padding:29px 23px;border-radius:24px;grid-template-columns:1fr;gap:21px}
+ .testimony blockquote{font-size:21px;line-height:1.6}
+ .reviewer{display:grid;grid-template-columns:53px 1fr;column-gap:12px}.avatar{grid-row:span 2;width:52px;height:52px;margin:0;font-size:23px}
+ .reviewer strong{font-size:17px;line-height:24px}.reviewer span:last-child{font-size:13px;line-height:25px}
+ .site-footer{margin-top:53px;padding:19px 0 22px;min-height:0;font-size:12px;line-height:20px;flex-direction:column;gap:3px}
+}
+</style></head><body>
+<header class="site-header wrap">
+ <a class="brand" href="#top"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#2f6b4f"/><path d="M8 30 20 12 32 30Z" fill="#f2c14e"/></svg>山嵐露營季</a>
+ <nav class="nav" aria-label="主要導覽"><a href="#features">活動介紹</a><button data-panel="map">營區地圖</button><a href="#pricing">方案價格</a><button data-panel="faq">常見問題</button></nav>
+ <a class="cta" href="#pricing">立即報名</a>
+</header>
+<main class="wrap" id="top">
+ <section class="hero" aria-labelledby="hero-title">
+  <svg class="landscape desktop" viewBox="0 0 1200 560" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+   <defs><g id="camp-scene"><circle cx="980" cy="330" r="46" fill="#fdebcb"/>
+   <path d="M0 480 180 350 320 450 470 320 640 460 800 370 980 490 1100 410 1200 470V560H0Z" fill="#88574e" opacity=".53"/>
+   <path d="M0 520 220 420 400 510 620 410 860 520 1040 450 1200 510V560H0Z" fill="#4e6b4f"/>
+   <path d="M0 545 1200 530V560H0Z" fill="#33503c"/>
+   <path d="M907 518 945 474 985 518Z" fill="#f2c14e"/><path d="M936 518 945 497 954 518Z" fill="#704832"/>
+   </g></defs><use href="#camp-scene"/>
+  </svg>
+  <svg class="landscape mobile" viewBox="0 0 354 510" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+   <circle cx="279" cy="316" r="29" fill="#fdebcb"/>
+   <path d="M0 413 74 355 136 405 215 367 292 420 354 388V510H0Z" fill="#88574e" opacity=".53"/>
+   <path d="M0 457 95 405 199 460 284 418 354 450V510H0Z" fill="#4e6b4f"/>
+   <path d="M0 484 354 476V510H0Z" fill="#33503c"/>
+   <path d="M242 464 267 435 293 464Z" fill="#f2c14e"/><path d="M261 464 267 448 273 464Z" fill="#704832"/>
+  </svg>
+  <div class="hero-inner">
+   <div class="season">2026 冬季限定・12/20 – 1/31</div>
+   <h1 id="hero-title">在雲海上醒來<br>一次就好</h1>
+   <p class="lead">合歡山腳下 1,800 公尺的私人營地，帳篷、餐點、星空導覽<br>都幫你準備好。你只需要帶著好奇心出發。</p>
+   <div class="actions"><a class="action" href="#pricing">查看方案</a><button class="action secondary" data-panel="tour">營區導覽影片</button></div>
+  </div>
+ </section>
+ <section class="metrics" aria-label="營地資訊">
+  <div class="metric"><strong>1,800 m</strong><span>營地海拔</span></div>
+  <div class="metric"><strong>42 帳</strong><span>每晚限量</span></div>
+  <div class="metric"><strong>4.9 ★</strong><span>2,300 則評價</span></div>
+  <div class="metric"><strong>0 裝備</strong><span>空手入住</span></div>
+ </section>
+ <section class="features" id="features">
+  <header class="section-head"><h2>三個理由，這個冬天一定要來</h2><p>從抵達到離開，我們把麻煩的事都處理好了</p></header>
+  <div class="cards">
+   <article class="feature"><div class="tag" aria-hidden="true">雲</div><h3>清晨雲海</h3><p>營地正對東側山谷，晴天清晨 6:10 起就能看到整片雲海與日出。</p></article>
+   <article class="feature"><div class="tag" aria-hidden="true">食</div><h3>在地餐桌</h3><p>晚餐使用清境高冷蔬菜與在地小農食材，提供素食與兒童餐。</p></article>
+   <article class="feature"><div class="tag" aria-hidden="true">星</div><h3>星空導覽</h3><p>專業解說員帶你用望遠鏡看獵戶座星雲，雨天改為室內星象課。</p></article>
+  </div>
+ </section>
+ <section class="pricing" id="pricing">
+  <header class="section-head"><h2>選一個適合你的方案</h2><p>價格皆為每帳一晚、含早晚餐與保險</p></header>
+  <div class="cards plans">
+   <article class="plan"><h3>輕旅帳</h3><div class="price">3,200 <small>元 / 晚</small></div><ul><li>2 人帳篷＋睡袋</li><li>晚餐＋早餐</li><li>公共衛浴</li></ul><button class="pick" data-plan="輕旅帳">選擇方案</button></article>
+   <article class="plan featured"><span class="recommend">最多人選</span><h3>雲海景觀帳</h3><div class="price">4,800 <small>元 / 晚</small></div><ul><li>4 人景觀帳＋電毯</li><li>晚餐＋早餐＋宵夜</li><li>星空導覽</li><li>專屬衛浴</li></ul><button class="pick" data-plan="雲海景觀帳">選擇方案</button></article>
+   <article class="plan"><h3>家庭木屋</h3><div class="price">6,500 <small>元 / 晚</small></div><ul><li>6 人木屋＋暖氣</li><li>三餐＋兒童餐</li><li>親子手作課</li></ul><button class="pick" data-plan="家庭木屋">選擇方案</button></article>
+  </div>
+ </section>
+ <section class="testimony" aria-label="旅客評價">
+  <blockquote>「帶兩個小孩完全不用準備裝備，半夜起來看到滿天星星，女兒說這是她今年最棒的一天。」</blockquote>
+  <div class="reviewer"><span class="avatar" aria-hidden="true">林</span><strong>林小姐</strong><span>2025 冬季・家庭木屋</span></div>
+ </section>
+</main>
+<footer class="site-footer wrap"><span>© 2026 山嵐露營季（本頁為測試用虛構設計）</span><span>南投縣仁愛鄉・營業時間 09:00–21:00</span></footer>
+<dialog id="dialog" aria-labelledby="dialog-title"><button class="close" type="button">關閉</button><h2 id="dialog-title"></h2><div id="dialog-body"></div></dialog>
+<template id="map"><svg viewBox="0 0 480 235" role="img" aria-label="露營區示意圖"><rect width="480" height="235" fill="#e5eee4"/><path d="M0 181Q112 164 181 194T480 179M92 0Q165 84 174 173" stroke="#a8b5a3" stroke-width="12" fill="none"/><circle cx="175" cy="143" r="11" fill="#2f6b4f"/><circle cx="98" cy="65" r="11" fill="#2f6b4f"/><circle cx="338" cy="58" r="11" fill="#2f6b4f"/><path d="M188 143Q273 151 338 59" stroke="#2f6b4f" stroke-width="4" fill="none" stroke-dasharray="5 9"/><g fill="#24332b" font-size="18"><text x="194" y="131">帳篷區</text><text x="116" y="68">營區入口</text><text x="350" y="58">觀星平台</text></g></svg><p>虛構營地的區域示意。</p></template>
+<template id="tour"><svg viewBox="0 0 480 245" role="img" aria-label="營地山景導覽動畫"><rect width="480" height="245" fill="#ee9a6a"/><g class="tour-move"><use href="#camp-scene" x="-25" y="-35" transform="scale(.46)"/></g></svg><p>從山谷日出望向營地。畫面為設計稿重繪的示意動畫。</p></template>
+<template id="faq"><details open><summary>需要自備裝備嗎？</summary><p>帳篷或木屋的設備包含在方案內，請依選擇的方案確認寢具。</p></details><details><summary>下雨時還能參加星空導覽嗎？</summary><p>雨天改為室內星象課。</p></details><details><summary>餐點有素食或兒童選擇嗎？</summary><p>在地餐桌提供素食與兒童餐。</p></details></template>
+<script>
+const dialog=document.querySelector('#dialog'), title=document.querySelector('#dialog-title'), contents=document.querySelector('#dialog-body');
+const names={map:'營區地圖',tour:'營區導覽',faq:'常見問題'};
+document.querySelectorAll('[data-panel]').forEach(button=>button.addEventListener('click',()=>{
+ const id=button.dataset.panel;
+ title.textContent=names[id];contents.replaceChildren(document.getElementById(id).content.cloneNode(true));dialog.showModal();
+}));
+document.querySelectorAll('[data-plan]').forEach(button=>button.addEventListener('click',()=>{
+ title.textContent=button.dataset.plan;
+ const para=document.createElement('p');para.textContent='你已選擇此方案。這是測試用虛構營地，無法提交訂位。';contents.replaceChildren(para);dialog.showModal();
+}));
+dialog.querySelector('.close').addEventListener('click',()=>dialog.close());
+</script></body></html>

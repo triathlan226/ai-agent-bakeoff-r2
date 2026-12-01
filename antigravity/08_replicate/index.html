@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>山嵐露營季 — 2026 冬季限定</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: #f6f1e7;
+    color: #1e2421;
+    font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { text-decoration: none; color: inherit; }
+
+  .container {
+    width: 1200px;
+    margin: 0 auto;
+  }
+
+  /* Header */
+  header {
+    height: 88px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 20px;
+    font-weight: 900;
+    color: #1e2421;
+    letter-spacing: 0.02em;
+  }
+  .brand-icon {
+    width: 34px; height: 34px;
+    border-radius: 8px;
+    background: #2f6b4f;
+    display: flex; align-items: center; justify-content: center;
+  }
+  nav {
+    display: flex;
+    align-items: center;
+    gap: 38px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #6b6358;
+  }
+  nav a:hover { color: #1e2421; }
+  .nav-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 44px;
+    padding: 0 26px;
+    border-radius: 999px;
+    background: #1d2a23;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  /* Hero */
+  .hero-wrap {
+    position: relative;
+    margin-top: 16px;
+    padding-bottom: 68px;
+  }
+  .hero-card {
+    position: relative;
+    width: 1200px;
+    height: 559px;
+    border-radius: 24px;
+    overflow: hidden;
+    background: linear-gradient(180deg, #f6c87d 0%, #f1aa70 50%, #df8764 100%);
+  }
+  .hero-bg-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .hero-content {
+    position: relative;
+    z-index: 2;
+    padding: 66px 0 0 76px;
+    max-width: 660px;
+  }
+  .hero-pill {
+    display: inline-block;
+    padding: 6px 16px;
+    border-radius: 999px;
+    background: rgba(255, 248, 236, 0.92);
+    color: #9c5b25;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 24px;
+  }
+  .hero-title {
+    margin: 0 0 22px;
+    font-size: 64px;
+    font-weight: 900;
+    line-height: 1.16;
+    color: #1c221d;
+    letter-spacing: -0.01em;
+  }
+  .hero-sub {
+    margin: 0 0 34px;
+    font-size: 17px;
+    line-height: 1.72;
+    color: #533e30;
+    font-weight: 500;
+  }
+  .hero-btns {
+    display: flex;
+    gap: 14px;
+  }
+  .btn-dark {
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 52px; padding: 0 28px;
+    border-radius: 10px;
+    background: #24332b; color: #ffffff;
+    font-size: 15px; font-weight: 700;
+  }
+  .btn-light {
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 52px; padding: 0 28px;
+    border-radius: 10px;
+    background: #ffffff; color: #24332b;
+    font-size: 15px; font-weight: 700;
+  }
+
+  /* Floating Stats Row */
+  .stats-row {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 0;
+    z-index: 4;
+    width: 1044px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+  }
+  .stat-card {
+    height: 123px;
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 24px 28px;
+    box-shadow: 0 12px 28px rgba(30, 24, 15, 0.08);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .stat-val {
+    font-size: 35px;
+    font-weight: 900;
+    color: #2f6b4f;
+    line-height: 1.15;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .stat-lbl {
+    font-size: 13px;
+    color: #82796d;
+    font-weight: 500;
+  }
+
+  /* Section Headers */
+  .sec-head {
+    text-align: center;
+    margin-top: 112px;
+    margin-bottom: 48px;
+  }
+  .sec-head h2 {
+    margin: 0 0 14px;
+    font-size: 38px;
+    font-weight: 900;
+    color: #1e2421;
+  }
+  .sec-head p {
+    margin: 0;
+    font-size: 15px;
+    color: #82796d;
+  }
+
+  /* Features */
+  .feat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+  .feat-card {
+    background: #ffffff;
+    border-radius: 18px;
+    padding: 36px 34px;
+    min-height: 250px;
+    box-shadow: 0 8px 22px rgba(30, 24, 15, 0.04);
+  }
+  .feat-badge {
+    width: 54px; height: 54px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    color: #ffffff;
+    font-size: 24px;
+    font-weight: 900;
+    margin-bottom: 22px;
+  }
+  .feat-card h3 {
+    margin: 0 0 12px;
+    font-size: 20px;
+    font-weight: 900;
+    color: #1e2421;
+  }
+  .feat-card p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #6b6358;
+  }
+
+  /* Pricing */
+  .pricing-sec { margin-top: 118px; }
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    align-items: end;
+    margin-top: 56px;
+  }
+  .price-card {
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 36px 34px 32px;
+    height: 382px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 10px 26px rgba(30, 24, 15, 0.05);
+    border: 1px solid #e6dfd1;
+  }
+  .price-card.featured {
+    background: #24332b;
+    color: #ffffff;
+    height: 436px;
+    padding-top: 28px;
+    box-shadow: 0 18px 40px rgba(24, 34, 28, 0.22);
+    border: none;
+  }
+  .pop-pill {
+    display: inline-block;
+    align-self: flex-start;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: #f2ba48;
+    color: #1e2421;
+    font-size: 12px;
+    font-weight: 900;
+    margin-bottom: 14px;
+  }
+  .plan-name {
+    font-size: 17px;
+    font-weight: 700;
+    margin: 0 0 18px;
+  }
+  .price-val {
+    font-size: 44px;
+    font-weight: 900;
+    line-height: 1.1;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .price-unit {
+    font-size: 14px;
+    font-weight: 500;
+    color: #82796d;
+  }
+  .price-card.featured .price-unit { color: #b6c2ba; }
+  .plan-list {
+    list-style: none;
+    margin: 0; padding: 0;
+    display: flex; flex-direction: column; gap: 11px;
+    font-size: 14px;
+    color: #4f483f;
+    flex: 1;
+  }
+  .price-card.featured .plan-list { color: #e2e8e4; }
+  .plan-list li { display: flex; align-items: center; gap: 8px; }
+  .chk { color: #2f6b4f; font-weight: 900; }
+  .price-card.featured .chk { color: #f2ba48; }
+  .plan-btn {
+    display: flex; align-items: center; justify-content: center;
+    height: 46px; border-radius: 10px;
+    background: #f3ede2;
+    color: #1e2421;
+    font-size: 14px; font-weight: 700;
+  }
+  .price-card.featured .plan-btn {
+    background: #f2ba48;
+    color: #1e2421;
+  }
+
+  /* Testimonial */
+  .quote-card {
+    margin-top: 110px;
+    height: 266px;
+    border-radius: 24px;
+    background: #2f6b4f;
+    padding: 0 135px 0 84px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 48px;
+    color: #ffffff;
+  }
+  .quote-text {
+    max-width: 710px;
+    font-size: 27px;
+    font-weight: 700;
+    line-height: 1.58;
+    margin: 0;
+  }
+  .quote-author {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 170px;
+  }
+  .avatar {
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    background: #f2c14e;
+    color: #1e2421;
+    font-size: 26px;
+    font-weight: 900;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 14px;
+  }
+  .author-name { font-size: 16px; font-weight: 900; margin-bottom: 4px; }
+  .author-meta { font-size: 13px; color: #c7dfd2; }
+
+  /* Footer */
+  footer {
+    margin-top: 90px;
+    padding-bottom: 52px;
+  }
+  .footer-inner {
+    border-top: 1px solid #ddd2bf;
+    padding-top: 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    color: #82796d;
+  }
+
+  /* Responsive 390px Mobile Layout */
+  @media (max-width: 768px) {
+    .container { width: 100%; padding: 0 18px; }
+    header { height: 68px; }
+    nav { display: none; }
+    .nav-cta { height: 38px; padding: 0 18px; font-size: 13px; }
+    .hero-wrap { margin-top: 8px; padding-bottom: 0; }
+    .hero-card { width: 100%; height: auto; min-height: 400px; border-radius: 20px; }
+    .hero-content { padding: 36px 24px 64px; }
+    .hero-title { font-size: 36px; margin-bottom: 16px; }
+    .hero-sub { font-size: 14px; margin-bottom: 24px; }
+    .hero-btns { flex-wrap: wrap; }
+    .btn-dark, .btn-light { height: 42px; padding: 0 20px; font-size: 13px; }
+    .stats-row {
+      position: relative; transform: none; left: auto;
+      z-index: 4;
+      width: 100%;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+      padding: 0;
+    }
+    .stat-card { height: auto; padding: 18px 16px; }
+    .stat-val { font-size: 24px; }
+    .sec-head { margin-top: 64px; margin-bottom: 28px; }
+    .sec-head h2 { font-size: 26px; }
+    .feat-grid, .pricing-grid { grid-template-columns: 1fr; gap: 16px; }
+    .feat-card { min-height: auto; padding: 26px 22px; }
+    .pricing-sec { margin-top: 64px; }
+    .pricing-grid { margin-top: 28px; }
+    .price-card, .price-card.featured { height: auto; padding: 28px 24px; }
+    .plan-list { margin-bottom: 24px; }
+    .quote-card {
+      margin-top: 64px; height: auto; padding: 34px 24px;
+      flex-direction: column; align-items: flex-start; gap: 24px;
+    }
+    .quote-text { font-size: 19px; }
+    footer { margin-top: 56px; padding-bottom: 36px; }
+    .footer-inner { flex-direction: column; align-items: flex-start; gap: 10px; padding-top: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <a class="brand" href="#">
+      <span class="brand-icon">
+        <svg width="18" height="16" viewBox="0 0 18 16" fill="none">
+          <polygon points="9,1 17,15 1,15" fill="#f2c14e"/>
+        </svg>
+      </span>
+      <span>山嵐露營季</span>
+    </a>
+    <nav>
+      <a href="#features">活動介紹</a>
+      <a href="#features">營區地圖</a>
+      <a href="#pricing">方案價格</a>
+      <a href="#footer">常見問題</a>
+    </nav>
+    <a class="nav-cta" href="#pricing">立即報名</a>
+  </header>
+
+  <section class="hero-wrap">
+    <div class="hero-card">
+      <svg class="hero-bg-svg" viewBox="0 0 1200 559" preserveAspectRatio="xMidYMax slice">
+        <defs>
+          <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#f6c87d"/>
+            <stop offset="55%" stop-color="#efa36e"/>
+            <stop offset="100%" stop-color="#df8764"/>
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="1200" height="559" fill="url(#skyG)"/>
+        <!-- Sun -->
+        <circle cx="979.5" cy="329.5" r="45.5" fill="#fdebcb"/>
+        <!-- Far Brown Mountains -->
+        <polygon points="0,480 180,366 360,473 560,378 760,392 960,477 1080,423 1200,468 1200,559 0,559" fill="#ad6957"/>
+        <!-- Mid Green Mountains -->
+        <polygon points="0,520 155,436 330,492 600,418 760,475 1020,458 1200,512 1200,559 0,559" fill="#466849"/>
+        <!-- Foreground Dark Ridge -->
+        <polygon points="0,540 240,510 580,536 920,515 1200,535 1200,559 0,559" fill="#324c38"/>
+        <!-- Small Warm Tent near right -->
+        <polygon points="935,506 969,472 1003,506" fill="#f2ba48"/>
+        <polygon points="959,506 969,486 979,506" fill="#24332b"/>
+      </svg>
+
+      <div class="hero-content">
+        <div class="hero-pill">2026 冬季限定・12/20 – 1/31</div>
+        <h1 class="hero-title">在雲海上醒來<br>一次就好</h1>
+        <p class="hero-sub">合歡山腳下 1,800 公尺的私人營地，帳篷、餐點、星空導覽<br>都幫你準備好。你只需要帶著好奇心出發。</p>
+        <div class="hero-btns">
+          <a class="btn-dark" href="#pricing">查看方案</a>
+          <a class="btn-light" href="#features">營區導覽影片</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-val">1,800 m</div>
+        <div class="stat-lbl">營地海拔</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">42 帳</div>
+        <div class="stat-lbl">每晚限量</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">4.9 <svg width="24" height="24" viewBox="0 0 24 24" fill="#2f6b4f"><polygon points="12,2 15.1,8.3 22,9.3 17,14.2 18.2,21 12,17.8 5.8,21 7,14.2 2,9.3 8.9,8.3"/></svg></div>
+        <div class="stat-lbl">2,300 則評價</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val">0 裝備</div>
+        <div class="stat-lbl">空手入住</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="sec-head">
+      <h2>三個理由，這個冬天一定要來</h2>
+      <p>從抵達到離開，我們把麻煩的事都處理好了</p>
+    </div>
+    <div class="feat-grid">
+      <div class="feat-card">
+        <div class="feat-badge" style="background:#2f6b4f;">雲</div>
+        <h3>清晨雲海</h3>
+        <p>營地正對東側山谷，晴天清晨 6:10 起就能看到整片雲海與日出。</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-badge" style="background:#e06d44;">食</div>
+        <h3>在地餐桌</h3>
+        <p>晚餐使用清境高冷蔬菜與在地小農食材，提供素食與兒童餐。</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-badge" style="background:#3d71ad;">星</div>
+        <h3>星空導覽</h3>
+        <p>專業解說員帶你用望遠鏡看獵戶座星雲，雨天改為室內星象課。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing" class="pricing-sec">
+    <div class="sec-head" style="margin-top:0; margin-bottom:0;">
+      <h2>選一個適合你的方案</h2>
+      <p>價格皆為每帳一晚，含早晚餐與保險</p>
+    </div>
+    <div class="pricing-grid">
+      <div class="price-card">
+        <div class="plan-name">輕旅帳</div>
+        <div class="price-val">3,200 <span class="price-unit">元 / 晚</span></div>
+        <ul class="plan-list">
+          <li><span class="chk">✓</span> 2 人帳篷＋睡袋</li>
+          <li><span class="chk">✓</span> 晚餐＋早餐</li>
+          <li><span class="chk">✓</span> 公共衛浴</li>
+        </ul>
+        <a class="plan-btn" href="#">選擇方案</a>
+      </div>
+
+      <div class="price-card featured">
+        <span class="pop-pill">最多人選</span>
+        <div class="plan-name">雲海景觀帳</div>
+        <div class="price-val">4,800 <span class="price-unit">元 / 晚</span></div>
+        <ul class="plan-list">
+          <li><span class="chk">✓</span> 4 人景觀帳＋電毯</li>
+          <li><span class="chk">✓</span> 晚餐＋早餐＋宵夜</li>
+          <li><span class="chk">✓</span> 星空導覽</li>
+          <li><span class="chk">✓</span> 專屬衛浴</li>
+        </ul>
+        <a class="plan-btn" href="#">選擇方案</a>
+      </div>
+
+      <div class="price-card">
+        <div class="plan-name">家庭木屋</div>
+        <div class="price-val">6,500 <span class="price-unit">元 / 晚</span></div>
+        <ul class="plan-list">
+          <li><span class="chk">✓</span> 6 人木屋＋暖氣</li>
+          <li><span class="chk">✓</span> 三餐＋兒童餐</li>
+          <li><span class="chk">✓</span> 親子手作課</li>
+        </ul>
+        <a class="plan-btn" href="#">選擇方案</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="quote-card">
+    <p class="quote-text">「帶兩個小孩完全不用準備裝備，半夜起來看到滿天星星，女兒說這是她今年最棒的一天。」</p>
+    <div class="quote-author">
+      <div class="avatar">林</div>
+      <div class="author-name">林小姐</div>
+      <div class="author-meta">2025 冬季・家庭木屋</div>
+    </div>
+  </section>
+
+  <footer id="footer">
+    <div class="footer-inner">
+      <div>© 2026 山嵐露營季（本頁為測試用虛構設計）</div>
+      <div>南投縣仁愛鄉・營業時間 09:00–21:00</div>
+    </div>
+  </footer>
+</div>
+
+</body>
+</html>

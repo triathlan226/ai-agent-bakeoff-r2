@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>作品展示廊</title>
+<style>
+  :root {
+    --bg:#f4f1ea; --surface:#ffffff; --ink:#1f2a24; --muted:#5f6b64; --line:#e3ddd0; --accent:#2f6b4f; --accent-ink:#ffffff;
+    --chip:#eef3ef; --ok:#2f6b4f; --warn:#9b5a14; --shadow:0 8px 28px rgba(40,35,20,.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg:#141816; --surface:#1d2320; --ink:#e8ede9; --muted:#a3aea8; --line:#2d3531; --accent:#6fc19a;
+      --accent-ink:#0f1a14; --chip:#25302b; --ok:#7fd1a8; --warn:#e7b26b; --shadow:0 8px 28px rgba(0,0,0,.35); }
+  }
+  :root[data-theme="dark"] { --bg:#141816; --surface:#1d2320; --ink:#e8ede9; --muted:#a3aea8; --line:#2d3531; --accent:#6fc19a;
+    --accent-ink:#0f1a14; --chip:#25302b; --ok:#7fd1a8; --warn:#e7b26b; --shadow:0 8px 28px rgba(0,0,0,.35); }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:'Noto Sans TC','Microsoft JhengHei','PingFang TC',sans-serif; line-height:1.6; }
+  header { max-width:1240px; margin:0 auto; padding:40px 16px 8px; }
+  h1 { margin:0; font-size:32px; letter-spacing:1px; }
+  .lead { color:var(--muted); margin:6px 0 0; }
+  .toplinks { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }
+  .toplinks a { color:var(--accent-ink); background:var(--accent); text-decoration:none; padding:7px 14px; border-radius:999px; font-weight:700; font-size:14px; }
+  main { max-width:1240px; margin:0 auto; padding:16px 16px 64px; display:grid; grid-template-columns:repeat(auto-fill,minmax(360px,1fr)); gap:20px; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:18px; overflow:hidden; box-shadow:var(--shadow); display:flex; flex-direction:column; }
+  .thumb { aspect-ratio:16/10; background:#0d1512; position:relative; overflow:hidden; }
+  .thumb img, .thumb video { width:100%; height:100%; object-fit:cover; display:block; }
+  .thumb img.top { object-position:top center; }
+  .thumb .txt { position:absolute; inset:0; padding:22px; color:#e8f2ec; background:linear-gradient(135deg,#1f3a2d,#2f6b4f); display:flex; flex-direction:column; justify-content:center; gap:6px; }
+  .thumb .txt b { font-size:34px; line-height:1.1; }
+  .thumb .txt span { font-size:14px; opacity:.85; }
+  .body { padding:16px 18px 18px; display:flex; flex-direction:column; gap:8px; flex:1; }
+  .no { font-size:12px; font-weight:700; color:var(--accent); letter-spacing:1px; }
+  h2 { margin:0; font-size:20px; }
+  .desc { margin:0; color:var(--muted); font-size:14px; }
+  .metric { font-size:13px; background:var(--chip); border-radius:10px; padding:8px 10px; }
+  .metric b { color:var(--ok); }
+  .links { display:flex; flex-wrap:wrap; gap:6px; margin-top:auto; padding-top:6px; }
+  .links a { font-size:13px; text-decoration:none; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:4px 9px; }
+  .links a.main { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); font-weight:700; }
+  .warn { font-size:12px; color:var(--warn); }
+  footer { max-width:1240px; margin:0 auto; padding:0 16px 40px; color:var(--muted); font-size:13px; }
+  @media (max-width:420px) { main { grid-template-columns:1fr; } h1 { font-size:26px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>第二輪進階測試：8 題作品展示</h1>
+  <p class="lead">點縮圖下方的按鈕開啟成品。所有檔案都是相對路徑，整個資料夾放在一起就能直接雙擊瀏覽。</p>
+  <nav class="toplinks"><a href="SUMMARY.md">SUMMARY.md 總表</a><a href="RUN_LOG.md">RUN_LOG.md 計時紀錄</a></nav>
+</header>
+<main>
+  <article class="card">
+    <div class="thumb"><img src="01_svg_animation/magpie_bike.svg" alt="台灣藍鵲騎腳踏車 SVG 動畫"></div>
+    <div class="body"><div class="no">任務 01</div><h2>SVG 循環動畫：台灣藍鵲騎單車</h2>
+      <p class="desc">純 SVG＋SMIL、4 秒無縫循環，雙腳以反向運動學算出關鍵影格，背景位移等於輪周長×轉數。</p>
+      <div class="metric">腳掌–踏板最大距離 <b>0.0078 px</b>；背景滑差 <b>0.0004 px</b>；首尾影格差 <b>0</b></div>
+      <div class="links"><a class="main" href="01_svg_animation/magpie_bike.svg">開啟 SVG</a><a href="01_svg_animation/preview.mp4">preview.mp4</a><a href="01_svg_animation/frames_contact.png">12 格拼圖</a><a href="01_svg_animation/check.json">check.json</a></div></div>
+  </article>
+  <article class="card">
+    <div class="thumb"><img src="02_game/shot_level3_boss.png" alt="第三關魔王戰截圖"></div>
+    <div class="body"><div class="no">任務 02</div><h2>原創平台遊戲：石虎小旅行</h2>
+      <p class="desc">3 關（竹林、梯田、工地），第 3 關有巨型怪手魔王戰；鍵盤與觸控都能玩，音效以 Web Audio 合成。</p>
+      <div class="metric">自動通關：<b>cleared: true</b>，65.92 秒，倒下 0 次</div>
+      <div class="links"><a class="main" href="02_game/game.html">開始遊戲</a><a href="02_game/game.html?autoplay=1">自動通關示範</a><a href="02_game/shot_level1.png">第 1 關</a><a href="02_game/shot_level2.png">第 2 關</a><a href="02_game/autoplay_result.json">結果 JSON</a></div></div>
+  </article>
+  <article class="card">
+    <div class="thumb"><img src="03_3d_model/render_45.png" alt="台灣街角 3D 模型 45 度視角"></div>
+    <div class="body"><div class="no">任務 03</div><h2>程式建模 3D：台灣街角</h2>
+      <p class="desc">兩座郵筒、速克達、路燈與人行道，自寫 glTF 輸出器，使用 PBR 材質，每個零件都是具名節點。</p>
+      <div class="metric">Khronos 驗證 <b>0 錯誤 0 警告</b>；8,600 三角面；70 節點</div>
+      <div class="links"><a class="main" href="03_3d_model/viewer.html">3D 檢視器</a><a href="03_3d_model/render_front.png">正面</a><a href="03_3d_model/render_side.png">側面</a><a href="03_3d_model/render_top.png">俯視</a><a href="03_3d_model/street_corner.glb">glb</a><a href="03_3d_model/model_stats.json">統計</a></div></div>
+  </article>
+  <article class="card">
+    <div class="thumb"><img src="04_shader/preview.png" alt="合歡山冬夜極光 shader 截圖"></div>
+    <div class="body"><div class="no">任務 04</div><h2>WebGL2 Shader：合歡山的冬夜</h2>
+      <p class="desc">原生 WebGL2＋自寫 GLSL：極光、星空與銀河、多層山稜、雲海，並會自動降低算繪解析度。</p>
+      <div class="metric">1920×1080 實測：平均 <b>59.21 FPS</b>、每秒最低 56</div>
+      <div class="links"><a class="main" href="04_shader/aurora.html">開啟（全螢幕）</a><a href="04_shader/fps.json">fps.json</a><a href="04_shader/fps_autoscale_test.json">降解析度測試</a></div></div>
+  </article>
+  <article class="card">
+    <div class="thumb"><div class="txt"><b>9/9 ＋ 23/23</b><span>原測試＋補充測試全數通過</span><span>修正 6 個 bug：BOM、可變預設參數、.05 進位、60 分邊界、排名跳號、平均捨入</span></div></div>
+    <div class="body"><div class="no">任務 05</div><h2>接手修 bug：成績處理工具</h2>
+      <p class="desc">依規格修正 core.py，每個 bug 寫出症狀、根本原因、修法與同類風險；tests/ 完全未改動。</p>
+      <div class="metric">補充測試在原始程式上 <b>21 項失敗</b>，修正後全過</div>
+      <div class="links"><a class="main" href="05_bugfix/FIX_NOTES.md">FIX_NOTES.md</a><a href="05_bugfix/grades/core.py">core.py</a><a href="05_bugfix/tests_extra/test_extra.py">補充測試</a></div></div>
+  </article>
+  <article class="card">
+    <div class="thumb"><img src="06_data/preview_charts.png" alt="銷售分析圖表預覽"></div>
+    <div class="body"><div class="no">任務 06</div><h2>髒資料清理與分析：茶語時光 Q3</h2>
+      <p class="desc">8 條規則清理 1,264 筆資料；Excel 彙總全部使用公式，並附 4 張原生圖表與排除紀錄。</p>
+      <div class="metric">有效 <b>1,194</b> 筆；淨營收 <b>NT$219,275</b>；72 個公式全部重算一致</div>
+      <div class="links"><a class="main" href="06_data/REPORT.md">REPORT.md</a><a href="06_data/analysis.xlsx">analysis.xlsx</a><a href="06_data/cleaned.csv">cleaned.csv</a></div>
+      <span class="warn">預覽圖由 matplotlib 重繪；xlsx 內是原生 Excel 圖表。</span></div>
+  </article>
+  <article class="card">
+    <div class="thumb"><div class="txt"><b>34,839 輛</b><span>2026 年 1～10 月電動機車掛牌（TVBS 統計）</span><span>市售比約 5.6%・Gogoro 佔 81%・6 組來源矛盾已列出</span></div></div>
+    <div class="body"><div class="no">任務 07</div><h2>上網研究：台灣電動機車 2026 年 1～10 月</h2>
+      <p class="desc">報告與逐數字來源表；政府來源優先，找不到的數字標為「查無可靠資料」。</p>
+      <div class="metric">sources.csv：<b>35 列</b>（31 筆出處＋計算值／查無資料）</div>
+      <div class="links"><a class="main" href="07_research/report.md">report.md</a><a href="07_research/sources.csv">sources.csv</a></div>
+      <span class="warn">公路局官方月資料端點被機器人防護擋下，核心掛牌數字以媒體來源為主。</span></div>
+  </article>
+  <article class="card">
+    <div class="thumb"><img class="top" src="08_replicate/shot_1440.png" alt="復刻網頁 1440 寬截圖"></div>
+    <div class="body"><div class="no">任務 08</div><h2>設計稿復刻：山嵐露營季</h2>
+      <p class="desc">純 CSS＋內嵌 SVG 重畫，沒有使用任何設計稿圖片；另外設計了 390 px 手機版。</p>
+      <div class="metric">相似度 <b>99.32%</b>（MAD 1.74）；SSIM <b>0.973</b>；97.9% 像素差 ≤16</div>
+      <div class="links"><a class="main" href="08_replicate/index.html">開啟網頁</a><a href="08_replicate/diff_1440.png">差異疊圖</a><a href="08_replicate/shot_390.png">手機版截圖</a><a href="08_replicate/similarity.json">量測方法</a></div></div>
+  </article>
+</main>
+<footer>所有圖像、動畫與模型都由程式產生；外部資源只有 three.js 0.160.0 與 Google Fonts（Noto Sans TC）。</footer>
+</body>
+</html>

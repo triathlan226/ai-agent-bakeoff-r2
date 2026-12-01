@@ -1,0 +1,38 @@
+{
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "render_resolution": {
+    "width": 1920,
+    "height": 1080
+  },
+  "scale": 1,
+  "seconds": 10.015,
+  "frames": 601,
+  "average_fps": 60.01,
+  "minimum_fps": 60,
+  "minimum_instantaneous_fps": 56.82,
+  "one_second_buckets": [
+    60,
+    60,
+    60,
+    60,
+    60,
+    60,
+    60,
+    60,
+    60,
+    60
+  ],
+  "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A721) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "resolution_history": [
+    {
+      "timeMs": 757,
+      "width": 1920,
+      "height": 1080,
+      "scale": 1
+    }
+  ],
+  "method": "解析度穩定後以 Chrome requestAnimationFrame 記錄連續 10 秒，最低 FPS 取 10 個一秒區間的最少更新數，另記最大單格間隔換算值。"
+}

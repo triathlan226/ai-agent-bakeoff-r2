@@ -1,0 +1,23 @@
+{
+  "nodes": 211,
+  "mesh_nodes": 204,
+  "triangles": 36836,
+  "materials": 22,
+  "size_meters": {
+    "width": 6.400000095367432,
+    "height": 4.453000009059906,
+    "depth": 4.300000190734863
+  },
+  "mailbox_height_meters": 1.2005,
+  "three_version": "0.186.1",
+  "validation": {
+    "glb_header": true,
+    "named_nodes": true,
+    "pbr_materials": true,
+    "under_100000_triangles": true,
+    "gltfloader_no_errors": true,
+    "four_nonblank_renders": true,
+    "orbit_and_zoom": true,
+    "offline_viewer": true
+  }
+}

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台灣街角 3D 檢視器</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --panel:#ffffffee; --ink:#1e2a33; --muted:#5f6f7a; --accent:#1d7a3e; --bg:#dfe8ee; }
+  html,body { margin:0; height:100%; background:var(--bg); font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif; color:var(--ink); overflow:hidden; }
+  #c { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  #panel { position:absolute; top:12px; left:12px; width:300px; max-height:calc(100% - 24px); overflow:auto; background:var(--panel);
+    border-radius:12px; box-shadow:0 6px 24px #0002; padding:14px 14px 10px; font-size:14px; }
+  #panel h1 { font-size:18px; margin:0 0 4px; }
+  #panel .sub { color:var(--muted); font-size:12px; margin-bottom:8px; }
+  #stats { font-size:12px; color:var(--muted); margin-bottom:8px; line-height:1.6; }
+  #tree ul { list-style:none; margin:0; padding-left:14px; }
+  #tree > ul { padding-left:0; }
+  #tree li > span { cursor:pointer; display:inline-block; padding:1px 6px; border-radius:6px; }
+  #tree li > span:hover { background:#e6f2ea; }
+  #tree li > span.sel { background:var(--accent); color:#fff; }
+  #tree small { color:var(--muted); }
+  #tree li > span.sel small { color:#dff; }
+  #views { position:absolute; top:12px; right:12px; display:flex; gap:6px; flex-wrap:wrap; }
+  #views button { font:inherit; font-size:13px; padding:6px 10px; border-radius:8px; border:1px solid #0002; background:#fff; cursor:pointer; }
+  #help { position:absolute; bottom:10px; right:12px; font-size:12px; color:var(--muted); background:#fff9; padding:4px 8px; border-radius:6px; }
+  body.noui #panel, body.noui #views, body.noui #help { display:none; }
+  #err { position:absolute; inset:auto 0 40% 0; text-align:center; color:#b00; font-weight:700; }
+  @media (max-width:640px) { #panel { width:auto; right:12px; max-height:40%; } #views { top:auto; bottom:40px; } }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="panel">
+  <h1>台灣街角</h1>
+  <div class="sub">滑鼠左鍵拖曳旋轉、滾輪縮放、右鍵平移；點選節點可高亮</div>
+  <div id="stats">載入中…</div>
+  <div id="tree"></div>
+</div>
+<div id="views">
+  <button data-v="front">正面</button><button data-v="side">側面</button><button data-v="top">俯視</button><button data-v="45">45°</button>
+</div>
+<div id="help">three.js r160・GLTFLoader</div>
+<div id="err"></div>
+<script id="glb64" type="application/octet-stream">__GLB_BASE64__</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const Q = new URLSearchParams(location.search);
+if (Q.get('ui') === '0') document.body.classList.add('noui');
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, preserveDrawingBuffer:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xdfe8ee);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(35, 1, 0.05, 200);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+sun.position.set(6, 12, 8); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left:-8, right:8, top:8, bottom:-8, near:1, far:40 });
+scene.add(sun, new THREE.HemisphereLight(0xeaf4ff, 0x6b5a4a, 0.5));
+const ground = new THREE.Mesh(new THREE.CircleGeometry(30, 64), new THREE.MeshStandardMaterial({ color:0x9aa59a, roughness:1 }));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -0.002; ground.receiveShadow = true; scene.add(ground);
+
+let model = null, box = new THREE.Box3(), helper = null;
+const info = { ok:false, error:null, nodes:0, meshes:0, triangles:0, size:null, source:null };
+window.__loadInfo = info;
+
+function resize() {
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 500);
+let useOrtho = false;
+canvas.addEventListener('pointerdown', () => { if (useOrtho) { useOrtho = false; } });
+function setView(v) {
+  camera.fov = v === 'top' ? 8 : 35; camera.updateProjectionMatrix(); // 俯視：正交投影（拖曳後切回透視、窄視角）
+  if (v === 'top') {
+    const c0 = box.getCenter(new THREE.Vector3()), s0 = box.getSize(new THREE.Vector3());
+    const half = Math.max(s0.z / 2, s0.x / 2 / camera.aspect) * 1.1;
+    Object.assign(ortho, { left:-half * camera.aspect, right:half * camera.aspect, top:half, bottom:-half });
+    ortho.position.set(c0.x, box.max.y + 20, c0.z); ortho.up.set(0, 0, -1); ortho.lookAt(c0.x, 0, c0.z); ortho.updateProjectionMatrix();
+    useOrtho = true;
+  } else useOrtho = false;
+  const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+  const r = s.length() / 2;
+  const fov = THREE.MathUtils.degToRad(camera.fov);
+  const fitH = (hh, ww) => Math.max(hh / 2 / Math.tan(fov / 2), ww / 2 / Math.tan(fov / 2) / camera.aspect) * 1.12;
+  let pos;
+  if (v === 'front') pos = new THREE.Vector3(c.x, c.y, box.max.z + fitH(s.y, s.x));
+  else if (v === 'side') pos = new THREE.Vector3(box.max.x + fitH(s.y, s.z), c.y, c.z);
+  else if (v === 'top') pos = new THREE.Vector3(c.x, box.max.y + fitH(s.z, s.x), c.z + 0.001);
+  else pos = c.clone().add(new THREE.Vector3(1, 0.8, 1).normalize().multiplyScalar(r / Math.sin(fov / 2) * 0.62));
+  camera.position.copy(pos); controls.target.copy(c);
+  camera.near = 0.05; camera.far = r * 20; camera.updateProjectionMatrix(); controls.update();
+}
+document.querySelectorAll('#views button').forEach(b => b.onclick = () => setView(b.dataset.v));
+
+function buildTree(root) {
+  const mk = (o) => {
+    const li = document.createElement('li');
+    const sp = document.createElement('span');
+    const zh = o.userData && o.userData.name_zh ? o.userData.name_zh : '';
+    sp.innerHTML = `${o.name || '(未命名)'} <small>${zh}</small>`;
+    sp.onclick = (e) => { e.stopPropagation(); select(o, sp); };
+    li.appendChild(sp);
+    const kids = o.children.filter(c => c.name);
+    if (kids.length) { const ul = document.createElement('ul'); kids.forEach(k => ul.appendChild(mk(k))); li.appendChild(ul); }
+    return li;
+  };
+  const ul = document.createElement('ul'); ul.appendChild(mk(root));
+  document.getElementById('tree').replaceChildren(ul);
+}
+function select(o, sp) {
+  document.querySelectorAll('#tree span.sel').forEach(s => s.classList.remove('sel'));
+  sp.classList.add('sel');
+  if (helper) scene.remove(helper);
+  helper = new THREE.BoxHelper(o, 0xff7a00); scene.add(helper);
+}
+
+function onLoaded(gltf, source) {
+  model = gltf.scene; scene.add(model);
+  model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; info.meshes++;
+      info.triangles += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3; }
+    if (o !== model) info.nodes++; });
+  box.setFromObject(model);
+  const s = box.getSize(new THREE.Vector3());
+  info.ok = true; info.source = source; info.size = [s.x, s.y, s.z].map(v => +v.toFixed(3));
+  document.getElementById('stats').innerHTML =
+    `節點 ${info.nodes}・網格 ${info.meshes}・三角面 ${info.triangles.toLocaleString()}<br>` +
+    `場景尺寸 ${info.size.join(' × ')} 公尺（X×Y×Z）<br>來源：${source === 'fetch' ? 'street_corner.glb' : '內嵌備份（file:// 模式）'}`;
+  const top = model.getObjectByName('StreetCorner') || model;
+  buildTree(top);
+  setView(Q.get('view') || '45');
+  window.__ready = true;
+}
+function onError(e) { info.error = String(e && e.message || e); document.getElementById('err').textContent = '模型載入失敗：' + info.error; window.__ready = true; }
+
+const loader = new GLTFLoader();
+function fromEmbedded() {
+  const b64 = document.getElementById('glb64').textContent.trim();
+  const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  loader.parse(bin.buffer, './', g => onLoaded(g, 'embedded'), onError);
+}
+if (Q.get('src') === 'embedded') fromEmbedded();
+else fetch('street_corner.glb').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+  .then(buf => loader.parse(buf, './', g => onLoaded(g, 'fetch'), onError))
+  .catch(() => fromEmbedded());
+
+renderer.setAnimationLoop(() => { controls.update(); if (helper) helper.update(); renderer.render(scene, useOrtho ? ortho : camera); });
+</script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+{
+  "formula_cells": 72,
+  "formula_mismatch": [],
+  "summary_sheet_has_hardcoded_numbers": [],
+  "pandas": {
+    "valid_rows": 1194,
+    "net_revenue": 219275,
+    "store": {
+      "台北信義店": 73555,
+      "台中逢甲店": 60465,
+      "高雄巨蛋店": 45710,
+      "台南成大店": 39545
+    },
+    "month": {
+      "7": 73695,
+      "8": 74685,
+      "9": 70895
+    },
+    "item_cups": {
+      "珍珠奶茶": 845,
+      "黑糖鮮奶": 614,
+      "四季春青茶": 489,
+      "百香綠茶": 430,
+      "烏龍拿鐵": 424,
+      "冬瓜檸檬": 369,
+      "芋頭鮮奶": 337
+    },
+    "pay_share": {
+      "LINE Pay": 34.57,
+      "信用卡": 23.41,
+      "悠遊卡": 17.01,
+      "現金": 25.01
+    },
+    "amount_equals_qty_x_price": true,
+    "stores": [
+      "台中逢甲店",
+      "台北信義店",
+      "台南成大店",
+      "高雄巨蛋店"
+    ],
+    "pays": [
+      "LINE Pay",
+      "信用卡",
+      "悠遊卡",
+      "現金"
+    ],
+    "date_min": "2026-07-01",
+    "date_max": "2026-09-30",
+    "max_qty": 20,
+    "dup_rows": 0,
+    "mom": {
+      "8": 1.34,
+      "9": -5.07
+    }
+  },
+  "sheets": [
+    "清理後資料",
+    "彙總",
+    "圖表",
+    "排除紀錄"
+  ],
+  "native_charts": [
+    "barChart",
+    "lineChart",
+    "pieChart",
+    "barChart"
+  ],
+  "excluded_rows": 70,
+  "excluded_by_rule": {
+    "規則2 重複匯出": 30,
+    "規則1 日期超出範圍": 14,
+    "規則3 總部測試": 12,
+    "規則4 數量超過50杯": 8,
+    "空白列": 6
+  },
+  "consistent_with_main_script": true,
+  "pass": true
+}

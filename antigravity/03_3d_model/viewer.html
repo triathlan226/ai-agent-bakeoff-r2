@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>台灣街角 3D 場景檢視器 (three@0.169.0)</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #0f172a; color: #f1f5f9;
+    font-family: "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+  }
+  #canvas-wrap { position: absolute; inset: 0; }
+  #hud {
+    position: absolute; top: 14px; left: 14px; z-index: 10;
+    background: rgba(15, 23, 42, 0.82); backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.14); border-radius: 12px;
+    padding: 12px 16px; max-width: 340px;
+  }
+  #hud h1 { margin: 0 0 6px; font-size: 16px; color: #fde047; }
+  #hud p { margin: 0 0 10px; font-size: 12px; color: #cbd5e1; line-height: 1.45; }
+  .views { display: flex; flex-wrap: wrap; gap: 6px; }
+  .btn {
+    padding: 5px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(30, 41, 59, 0.9); color: #f8fafc; font-size: 12px; cursor: pointer;
+  }
+  .btn:hover { background: #334155; }
+  .btn.active { background: #0284c7; border-color: #38bdf8; }
+  #panel {
+    position: absolute; top: 14px; right: 14px; bottom: 14px; width: 270px; z-index: 10;
+    background: rgba(15, 23, 42, 0.84); backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,0.14); border-radius: 12px;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  #panel-header {
+    padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,0.12);
+    font-size: 14px; font-weight: 700; display: flex; justify-content: space-between; align-items: center;
+  }
+  #node-list {
+    flex: 1; overflow-y: auto; padding: 8px;
+  }
+  .node-item {
+    padding: 6px 8px; border-radius: 6px; font-size: 12px; cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center;
+    color: #e2e8f0; margin-bottom: 3px;
+  }
+  .node-item:hover { background: rgba(56, 189, 248, 0.16); }
+  .node-item.selected { background: rgba(2, 132, 199, 0.45); color: #fff; font-weight: 700; }
+  .tri-badge { font-size: 11px; color: #94a3b8; }
+  #stats-foot {
+    padding: 10px 14px; border-top: 1px solid rgba(255,255,255,0.12);
+    font-size: 12px; color: #94a3b8; line-height: 1.5;
+  }
+  #file-fallback {
+    display: none; margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(255,255,255,0.2);
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="canvas-wrap"></div>
+<div id="hud">
+  <h1>台灣街角 3D 模型 (glTF 2.0)</h1>
+  <p>左鍵旋轉｜滾輪縮放｜右鍵平移｜點擊右側節點可聚焦高亮</p>
+  <div class="views">
+    <button class="btn active" data-view="iso">45° 視角</button>
+    <button class="btn" data-view="front">正面</button>
+    <button class="btn" data-view="side">側面</button>
+    <button class="btn" data-view="top">俯視</button>
+    <button class="btn" id="btn-reset">重設</button>
+  </div>
+  <div id="file-fallback">
+    <p style="color:#fca5a5;">無法直接透過 file:// 讀取 GLB，請手動選擇 street_corner.glb：</p>
+    <input type="file" id="glb-file" accept=".glb,.gltf">
+  </div>
+</div>
+<div id="panel">
+  <div id="panel-header">
+    <span>節點清單</span>
+    <span id="node-count" class="tri-badge">載入中...</span>
+  </div>
+  <div id="node-list"></div>
+  <div id="stats-foot" id="stats-foot">等待載入...</div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const wrap = document.getElementById('canvas-wrap');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+wrap.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x182334);
+scene.fog = new THREE.Fog(0x182334, 14, 34);
+
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.05, 100);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0.1, 0.9, 0.4);
+
+// Lighting
+const hemi = new THREE.HemisphereLight(0xdbeafe, 0x334155, 0.95);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff4e0, 2.2);
+sun.position.set(5.5, 8.5, 6.5);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 25;
+sun.shadow.camera.left = -5; sun.shadow.camera.right = 5;
+sun.shadow.camera.top = 5; sun.shadow.camera.bottom = -5;
+scene.add(sun);
+
+const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.7);
+rimLight.position.set(-5, 4, -5);
+scene.add(rimLight);
+
+let loadedRoot = null;
+let highlightBox = null;
+let sceneCenter = new THREE.Vector3(0.1, 0.9, 0.35);
+
+function setView(name) {
+  document.querySelectorAll('.views .btn[data-view]').forEach(b => {
+    b.classList.toggle('active', b.dataset.view === name);
+  });
+  if (name === 'front') {
+    camera.position.set(0.65, 2.35, 9.2);
+    controls.target.set(0.65, 1.95, 0.2);
+  } else if (name === 'side') {
+    camera.position.set(9.4, 2.45, 0.5);
+    controls.target.set(0.2, 1.95, 0.4);
+  } else if (name === 'top') {
+    camera.position.set(0.55, 9.8, 0.55);
+    controls.target.set(0.55, 0.2, 0.35);
+  } else {
+    camera.position.set(6.5, 4.4, 7.6);
+    controls.target.set(0.55, 1.85, 0.25);
+  }
+  controls.update();
+}
+window.__setCameraView = (name) => {
+  setView(name);
+  renderer.render(scene, camera);
+};
+
+document.querySelectorAll('.views .btn[data-view]').forEach(btn => {
+  btn.onclick = () => setView(btn.dataset.view);
+});
+document.getElementById('btn-reset').onclick = () => setView('iso');
+
+function countTriangles(obj) {
+  let tris = 0;
+  obj.traverse(ch => {
+    if (ch.isMesh && ch.geometry) {
+      const g = ch.geometry;
+      tris += g.index ? g.index.count / 3 : g.attributes.position.count / 3;
+    }
+  });
+  return Math.round(tris);
+}
+
+function onModelLoaded(gltf) {
+  if (loadedRoot) scene.remove(loadedRoot);
+  loadedRoot = gltf.scene;
+  loadedRoot.traverse(o => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });
+  scene.add(loadedRoot);
+
+  const box = new THREE.Box3().setFromObject(loadedRoot);
+  const size = new THREE.Vector3();
+  box.getSize(size);
+
+  const listEl = document.getElementById('node-list');
+  listEl.innerHTML = '';
+  const allNodes = [];
+  loadedRoot.traverse(o => {
+    if (o !== loadedRoot && o.name) allNodes.push(o);
+  });
+
+  allNodes.forEach(node => {
+    const tris = countTriangles(node);
+    const div = document.createElement('div');
+    div.className = 'node-item';
+    div.innerHTML = `<span>${node.name}</span><span class="tri-badge">${tris} △</span>`;
+    div.onclick = () => {
+      document.querySelectorAll('.node-item').forEach(el => el.classList.remove('selected'));
+      div.classList.add('selected');
+      if (highlightBox) scene.remove(highlightBox);
+      highlightBox = new THREE.BoxHelper(node, 0xfacc15);
+      scene.add(highlightBox);
+      const nb = new THREE.Box3().setFromObject(node);
+      const nc = new THREE.Vector3();
+      nb.getCenter(nc);
+      controls.target.copy(nc);
+      controls.update();
+    };
+    listEl.appendChild(div);
+  });
+
+  const totalTris = countTriangles(loadedRoot);
+  document.getElementById('node-count').textContent = `${allNodes.length} 節點`;
+
+  // Measure postbox height specifically
+  const pbG = loadedRoot.getObjectByName('Postbox_Green_Group');
+  const pbR = loadedRoot.getObjectByName('Postbox_Red_Group');
+  const pbGHeight = pbG ? Number(new THREE.Box3().setFromObject(pbG).getSize(new THREE.Vector3()).y.toFixed(3)) : null;
+  const pbRHeight = pbR ? Number(new THREE.Box3().setFromObject(pbR).getSize(new THREE.Vector3()).y.toFixed(3)) : null;
+
+  document.getElementById('stats-foot').innerHTML =
+    `總三角面數：<b>${totalTris.toLocaleString()}</b>（上限 100,000）<br>` +
+    `尺寸：${size.x.toFixed(2)}m × ${size.y.toFixed(2)}m × ${size.z.toFixed(2)}m<br>` +
+    `綠郵筒高：${pbGHeight}m｜紅郵筒高：${pbRHeight}m`;
+
+  setView('iso');
+  window.__viewerReady = {
+    ok: true,
+    nodeCount: allNodes.length,
+    nodeNames: allNodes.map(n => n.name),
+    totalTriangles: totalTris,
+    dimensionsMeters: {
+      width_x: Number(size.x.toFixed(3)),
+      height_y: Number(size.y.toFixed(3)),
+      depth_z: Number(size.z.toFixed(3)),
+    },
+    postboxGreenHeightMeters: pbGHeight,
+    postboxRedHeightMeters: pbRHeight,
+  };
+}
+
+const loader = new GLTFLoader();
+loader.load(
+  './street_corner.glb',
+  onModelLoaded,
+  undefined,
+  (err) => {
+    console.error('GLTFLoader error:', err);
+    document.getElementById('file-fallback').style.display = 'block';
+    window.__viewerError = String(err);
+  }
+);
+
+document.getElementById('glb-file').onchange = (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => loader.parse(r.result, '', onModelLoaded, console.error);
+  r.readAsArrayBuffer(f);
+};
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>

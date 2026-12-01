@@ -1,0 +1,700 @@
+{
+  "file": "street_corner.glb",
+  "file_bytes": 398268,
+  "gltf_version": "2.0",
+  "units": "公尺（Y 軸向上，+Z 朝馬路）",
+  "node_count": 70,
+  "mesh_count": 59,
+  "material_count": 23,
+  "triangle_count": 8600,
+  "texture_count": 1,
+  "objects": {
+    "Sidewalk": {
+      "name_zh": "人行道",
+      "size_m": {
+        "x": 8.0,
+        "height_y": 0.18,
+        "z": 5.5
+      },
+      "min": [
+        -4.0,
+        0.0,
+        -1.5
+      ],
+      "max": [
+        4.0,
+        0.18,
+        4.0
+      ]
+    },
+    "Mailbox_Green": {
+      "name_zh": "綠色郵筒",
+      "size_m": {
+        "x": 0.53,
+        "height_y": 1.215,
+        "z": 0.505
+      },
+      "min": [
+        -2.865,
+        0.15,
+        -0.94
+      ],
+      "max": [
+        -2.335,
+        1.365,
+        -0.435
+      ]
+    },
+    "Mailbox_Red": {
+      "name_zh": "紅色郵筒",
+      "size_m": {
+        "x": 0.53,
+        "height_y": 1.215,
+        "z": 0.505
+      },
+      "min": [
+        -2.165,
+        0.15,
+        -0.94
+      ],
+      "max": [
+        -1.635,
+        1.365,
+        -0.435
+      ]
+    },
+    "Scooter": {
+      "name_zh": "速克達機車",
+      "size_m": {
+        "x": 1.805,
+        "height_y": 1.249,
+        "z": 0.71
+      },
+      "min": [
+        -0.335,
+        0.15,
+        0.195
+      ],
+      "max": [
+        1.47,
+        1.398,
+        0.905
+      ]
+    },
+    "StreetLamp": {
+      "name_zh": "路燈",
+      "size_m": {
+        "x": 0.6,
+        "height_y": 7.4,
+        "z": 2.18
+      },
+      "min": [
+        2.9,
+        0.15,
+        0.8
+      ],
+      "max": [
+        3.5,
+        7.55,
+        2.98
+      ]
+    }
+  },
+  "scene_bounds_m": {
+    "min": [
+      -4.0,
+      0.0,
+      -1.5
+    ],
+    "max": [
+      4.0,
+      7.55,
+      4.0
+    ]
+  },
+  "node_names": [
+    {
+      "name": "StreetCorner",
+      "name_zh": "台灣街角"
+    },
+    {
+      "name": "Sidewalk",
+      "name_zh": "人行道"
+    },
+    {
+      "name": "Sidewalk_Slab",
+      "name_zh": "人行道基座"
+    },
+    {
+      "name": "Sidewalk_Tiles_A",
+      "name_zh": "紅磚（深）"
+    },
+    {
+      "name": "Sidewalk_Tiles_B",
+      "name_zh": "紅磚（淺）"
+    },
+    {
+      "name": "Sidewalk_Curb",
+      "name_zh": "路緣石"
+    },
+    {
+      "name": "Road_Asphalt",
+      "name_zh": "柏油路面"
+    },
+    {
+      "name": "Road_YellowLine",
+      "name_zh": "路邊黃線"
+    },
+    {
+      "name": "Mailbox_Green",
+      "name_zh": "綠色郵筒"
+    },
+    {
+      "name": "Mailbox_Green_Pedestal",
+      "name_zh": "底座"
+    },
+    {
+      "name": "Mailbox_Green_Body",
+      "name_zh": "筒身"
+    },
+    {
+      "name": "Mailbox_Green_DomeTop",
+      "name_zh": "圓弧頂蓋"
+    },
+    {
+      "name": "Mailbox_Green_Slot_L",
+      "name_zh": "投信口"
+    },
+    {
+      "name": "Mailbox_Green_SlotHood_L",
+      "name_zh": "投信口遮簷"
+    },
+    {
+      "name": "Mailbox_Green_Slot_R",
+      "name_zh": "投信口"
+    },
+    {
+      "name": "Mailbox_Green_SlotHood_R",
+      "name_zh": "投信口遮簷"
+    },
+    {
+      "name": "Mailbox_Green_Door",
+      "name_zh": "取信門"
+    },
+    {
+      "name": "Mailbox_Green_Lock",
+      "name_zh": "門鎖"
+    },
+    {
+      "name": "Mailbox_Green_Label_Yu",
+      "name_zh": "「郵」字"
+    },
+    {
+      "name": "Mailbox_Red",
+      "name_zh": "紅色郵筒"
+    },
+    {
+      "name": "Mailbox_Red_Pedestal",
+      "name_zh": "底座"
+    },
+    {
+      "name": "Mailbox_Red_Body",
+      "name_zh": "筒身"
+    },
+    {
+      "name": "Mailbox_Red_DomeTop",
+      "name_zh": "圓弧頂蓋"
+    },
+    {
+      "name": "Mailbox_Red_Slot_L",
+      "name_zh": "投信口"
+    },
+    {
+      "name": "Mailbox_Red_SlotHood_L",
+      "name_zh": "投信口遮簷"
+    },
+    {
+      "name": "Mailbox_Red_Slot_R",
+      "name_zh": "投信口"
+    },
+    {
+      "name": "Mailbox_Red_SlotHood_R",
+      "name_zh": "投信口遮簷"
+    },
+    {
+      "name": "Mailbox_Red_Door",
+      "name_zh": "取信門"
+    },
+    {
+      "name": "Mailbox_Red_Lock",
+      "name_zh": "門鎖"
+    },
+    {
+      "name": "Mailbox_Red_Label_Yu",
+      "name_zh": "「郵」字"
+    },
+    {
+      "name": "Scooter",
+      "name_zh": "速克達機車"
+    },
+    {
+      "name": "Scooter_RearWheel",
+      "name_zh": "後輪"
+    },
+    {
+      "name": "Scooter_RearWheel_Tire",
+      "name_zh": "輪胎"
+    },
+    {
+      "name": "Scooter_RearWheel_Rim",
+      "name_zh": "輪框"
+    },
+    {
+      "name": "Scooter_RearWheel_Hub",
+      "name_zh": "輪轂"
+    },
+    {
+      "name": "Scooter_FrontWheel",
+      "name_zh": "前輪"
+    },
+    {
+      "name": "Scooter_FrontWheel_Tire",
+      "name_zh": "輪胎"
+    },
+    {
+      "name": "Scooter_FrontWheel_Rim",
+      "name_zh": "輪框"
+    },
+    {
+      "name": "Scooter_FrontWheel_Hub",
+      "name_zh": "輪轂"
+    },
+    {
+      "name": "Scooter_RearBody",
+      "name_zh": "後車殼"
+    },
+    {
+      "name": "Scooter_SideStripe",
+      "name_zh": "車身飾條"
+    },
+    {
+      "name": "Scooter_EngineSwingarm",
+      "name_zh": "引擎搖臂"
+    },
+    {
+      "name": "Scooter_Floorboard",
+      "name_zh": "腳踏板"
+    },
+    {
+      "name": "Scooter_FloorMat",
+      "name_zh": "腳踏墊"
+    },
+    {
+      "name": "Scooter_FrontApron",
+      "name_zh": "前擋板"
+    },
+    {
+      "name": "Scooter_Seat",
+      "name_zh": "座墊"
+    },
+    {
+      "name": "Scooter_FrontFork",
+      "name_zh": "前叉"
+    },
+    {
+      "name": "Scooter_SteeringColumn",
+      "name_zh": "龍頭柱"
+    },
+    {
+      "name": "Scooter_Handlebar",
+      "name_zh": "把手"
+    },
+    {
+      "name": "Scooter_Handlebar_Bar",
+      "name_zh": "把手橫桿"
+    },
+    {
+      "name": "Scooter_Handlebar_Grips",
+      "name_zh": "握把"
+    },
+    {
+      "name": "Scooter_HandlebarCover",
+      "name_zh": "車頭罩"
+    },
+    {
+      "name": "Scooter_Headlight",
+      "name_zh": "頭燈"
+    },
+    {
+      "name": "Scooter_Mirror_L",
+      "name_zh": "後照鏡（左）"
+    },
+    {
+      "name": "Scooter_Mirror_L_Stalk",
+      "name_zh": "鏡桿"
+    },
+    {
+      "name": "Scooter_Mirror_L_Glass",
+      "name_zh": "鏡面"
+    },
+    {
+      "name": "Scooter_Mirror_R",
+      "name_zh": "後照鏡（右）"
+    },
+    {
+      "name": "Scooter_Mirror_R_Stalk",
+      "name_zh": "鏡桿"
+    },
+    {
+      "name": "Scooter_Mirror_R_Glass",
+      "name_zh": "鏡面"
+    },
+    {
+      "name": "Scooter_FrontFender",
+      "name_zh": "前土除"
+    },
+    {
+      "name": "Scooter_TailLight",
+      "name_zh": "尾燈"
+    },
+    {
+      "name": "Scooter_LicensePlate",
+      "name_zh": "車牌（空白）"
+    },
+    {
+      "name": "Scooter_Exhaust",
+      "name_zh": "排氣管"
+    },
+    {
+      "name": "Scooter_Kickstand",
+      "name_zh": "側柱"
+    },
+    {
+      "name": "StreetLamp",
+      "name_zh": "路燈"
+    },
+    {
+      "name": "StreetLamp_Base",
+      "name_zh": "燈座"
+    },
+    {
+      "name": "StreetLamp_Pole",
+      "name_zh": "燈桿"
+    },
+    {
+      "name": "StreetLamp_Arm",
+      "name_zh": "燈臂"
+    },
+    {
+      "name": "StreetLamp_Head",
+      "name_zh": "燈頭"
+    },
+    {
+      "name": "StreetLamp_Light",
+      "name_zh": "燈罩（發光）"
+    }
+  ],
+  "materials": [
+    {
+      "name": "green_paint",
+      "baseColorFactor": [
+        0.01229,
+        0.19462,
+        0.04817,
+        1.0
+      ],
+      "metallic": 0.3,
+      "roughness": 0.45
+    },
+    {
+      "name": "red_paint",
+      "baseColorFactor": [
+        0.57758,
+        0.01444,
+        0.02315,
+        1.0
+      ],
+      "metallic": 0.3,
+      "roughness": 0.45
+    },
+    {
+      "name": "dark_slot",
+      "baseColorFactor": [
+        0.01096,
+        0.01096,
+        0.01096,
+        1.0
+      ],
+      "metallic": 0.2,
+      "roughness": 0.7
+    },
+    {
+      "name": "steel",
+      "baseColorFactor": [
+        0.48515,
+        0.51492,
+        0.55201,
+        1.0
+      ],
+      "metallic": 0.9,
+      "roughness": 0.3
+    },
+    {
+      "name": "dark_steel",
+      "baseColorFactor": [
+        0.04231,
+        0.04667,
+        0.05448,
+        1.0
+      ],
+      "metallic": 0.8,
+      "roughness": 0.45
+    },
+    {
+      "name": "rubber",
+      "baseColorFactor": [
+        0.01033,
+        0.01033,
+        0.01033,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.9
+    },
+    {
+      "name": "scooter_paint",
+      "baseColorFactor": [
+        0.88792,
+        0.88792,
+        0.85499,
+        1.0
+      ],
+      "metallic": 0.1,
+      "roughness": 0.35
+    },
+    {
+      "name": "scooter_accent",
+      "baseColorFactor": [
+        0.02416,
+        0.14996,
+        0.43415,
+        1.0
+      ],
+      "metallic": 0.2,
+      "roughness": 0.35
+    },
+    {
+      "name": "seat_leather",
+      "baseColorFactor": [
+        0.02315,
+        0.0185,
+        0.016,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.75
+    },
+    {
+      "name": "chrome",
+      "baseColorFactor": [
+        0.7913,
+        0.80695,
+        0.82279,
+        1.0
+      ],
+      "metallic": 1.0,
+      "roughness": 0.12
+    },
+    {
+      "name": "headlight",
+      "baseColorFactor": [
+        1.0,
+        0.96469,
+        0.80695,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.1
+    },
+    {
+      "name": "taillight",
+      "baseColorFactor": [
+        0.67244,
+        0.0137,
+        0.0137,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.25
+    },
+    {
+      "name": "plate_white",
+      "baseColorFactor": [
+        0.90466,
+        0.90466,
+        0.90466,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.5
+    },
+    {
+      "name": "lamp_pole",
+      "baseColorFactor": [
+        0.10946,
+        0.13287,
+        0.16203,
+        1.0
+      ],
+      "metallic": 0.7,
+      "roughness": 0.4
+    },
+    {
+      "name": "lamp_glass",
+      "baseColorFactor": [
+        1.0,
+        0.92158,
+        0.66539,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.15
+    },
+    {
+      "name": "concrete",
+      "baseColorFactor": [
+        0.45641,
+        0.43966,
+        0.40198,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.9
+    },
+    {
+      "name": "tile_a",
+      "baseColorFactor": [
+        0.46778,
+        0.18116,
+        0.10224,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.85
+    },
+    {
+      "name": "tile_b",
+      "baseColorFactor": [
+        0.34191,
+        0.12214,
+        0.06663,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.85
+    },
+    {
+      "name": "asphalt",
+      "baseColorFactor": [
+        0.04667,
+        0.04667,
+        0.05448,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.95
+    },
+    {
+      "name": "curb_paint",
+      "baseColorFactor": [
+        0.69387,
+        0.65837,
+        0.57758,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "name": "road_line",
+      "baseColorFactor": [
+        0.87137,
+        0.55201,
+        0.00972,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.7
+    },
+    {
+      "name": "yu_label",
+      "baseColorFactor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallic": 0.0,
+      "roughness": 0.5
+    },
+    {
+      "name": "mirror_glass",
+      "baseColorFactor": [
+        0.3467,
+        0.47353,
+        0.58408,
+        1.0
+      ],
+      "metallic": 0.9,
+      "roughness": 0.05
+    }
+  ],
+  "validation": {
+    "khronos_gltf_validator": {
+      "version": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "hints": 0
+    },
+    "threejs_r160_GLTFLoader": {
+      "via_http": {
+        "ok": true,
+        "error": null,
+        "nodes": 70,
+        "meshes": 59,
+        "triangles": 8600,
+        "size": [
+          8,
+          7.55,
+          5.5
+        ],
+        "source": "fetch"
+      },
+      "via_file_embedded_base64": {
+        "ok": true,
+        "error": null,
+        "nodes": 70,
+        "meshes": 59,
+        "triangles": 8600,
+        "size": [
+          8,
+          7.55,
+          5.5
+        ],
+        "source": "embedded"
+      },
+      "console_errors_note": "唯一的 console 錯誤是瀏覽器自動請求 /favicon.ico 的 404，與模型無關"
+    },
+    "checks": {
+      "triangles_under_100k": true,
+      "all_nodes_named": true,
+      "mailbox_height_about_1_2m": true,
+      "pbr_metallic_roughness_materials": true,
+      "khronos_gltf_validator_no_errors": true,
+      "threejs_GLTFLoader_loaded_without_error_http": true,
+      "threejs_GLTFLoader_loaded_without_error_file_embedded": true
+    },
+    "all_pass": true
+  }
+}

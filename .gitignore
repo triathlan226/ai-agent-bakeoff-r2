@@ -1,0 +1,4 @@
+ai-agent-bakeoff-r2-key/
+__pycache__/
+*.pyc
+.DS_Store

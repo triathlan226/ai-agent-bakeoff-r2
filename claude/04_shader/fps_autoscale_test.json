@@ -1,0 +1,51 @@
+{
+  "test": "Chrome 158（有畫面模式、實體 GPU），視窗內容 1920×1080（devicePixelRatio=1.0000000149011612），暖機 4 秒後連續量測 10 秒",
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A721) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "gpu_vendor": "Google Inc. (Intel)",
+  "viewport_css_px": [
+    1920,
+    1080
+  ],
+  "measure_seconds": 9.999,
+  "frames": 583,
+  "avg_fps": 58.21,
+  "min_fps_per_1s_window": 57,
+  "fps_per_1s_window": [
+    59,
+    59,
+    59,
+    59,
+    57,
+    58,
+    59,
+    58,
+    57,
+    58
+  ],
+  "min_instant_fps_worst_frame": 29.41,
+  "max_frame_ms": 34,
+  "p95_frame_ms": 17,
+  "render_resolution_used": [
+    "1632×918"
+  ],
+  "render_scale_used": [
+    0.85
+  ],
+  "auto_scale_log_since_load": [
+    {
+      "t": 0,
+      "scale": 1,
+      "w": 1920,
+      "h": 1080
+    },
+    {
+      "t": 516.4000000000001,
+      "scale": 0.85,
+      "w": 1632,
+      "h": 918,
+      "fps": 42.60263361735088
+    }
+  ],
+  "page_errors": [],
+  "note": "rAF 受螢幕更新率（60Hz）上限限制，故平均值最高約 60。算繪解析度低於 1920×1080 時，畫布以 CSS 拉伸至全螢幕。"
+}

@@ -1,0 +1,19 @@
+{
+  "design_size_px": [
+    1440,
+    2501
+  ],
+  "replicated_1440_size_px": [
+    1440,
+    2501
+  ],
+  "height_diff_px": 0,
+  "mobile_390_horizontal_overflow": false,
+  "ssim": 0.84,
+  "mae_rgb_0_to_255": 9.0,
+  "rmse_rgb_0_to_255": 34.13,
+  "psnr_db": 17.47,
+  "pixels_within_10_pct": 87.11,
+  "pixels_within_25_pct": 91.34,
+  "method": "Playwright Chrome 1440px full-page screenshot (after document.fonts.ready) compared against design_1440.png via 11x11 windowed luminance SSIM, RGB MAE/RMSE/PSNR, and per-pixel tolerance ratios; diff_1440.png shows Reference | Replicated | 4x Amplified Absolute Error."
+}

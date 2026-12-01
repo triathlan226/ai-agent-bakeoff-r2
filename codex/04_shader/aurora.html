@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>合歡山的冬夜</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090e24;color:#edf6fe;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;overflow:hidden}canvas{width:100vw;height:100vh;display:block;touch-action:none}header{position:absolute;top:7.6vh;left:5.5vw;pointer-events:none;text-shadow:0 2px 14px #030717}h1{font-size:clamp(31px,4.7vw,80px);margin:10px 0 0;letter-spacing:.11em;font-weight:620;line-height:1.15}header p{font-size:clamp(11px,1.1vw,17px);margin:0;letter-spacing:.32em;color:#a2d8dd}header p:before{content:"";display:inline-block;width:32px;height:1px;background:#86babf;vertical-align:middle;margin-right:12px}#fps{position:absolute;right:2.7vw;top:3vh;background:#070d22ac;border:1px solid #a0e3e743;border-radius:5px;padding:7px 11px;color:#d7f5ec;font-variant-numeric:tabular-nums;font-size:13px;pointer-events:none}footer{position:absolute;bottom:5vh;left:5.6vw;color:#c4cde4;letter-spacing:.1em;font-size:clamp(10px,1vw,15px);text-shadow:0 2px 8px #111828;pointer-events:none}#error{position:absolute;inset:34% 10% auto;text-align:center;font-size:20px}
+</style></head><body><canvas id="night" aria-label="可互動的冬夜極光與山谷雲海"></canvas><header><p>中央山脈・冬夜</p><h1>合歡山的冬夜</h1></header><div id="fps" aria-label="每秒影格數">量測中</div><footer>左右移動改變視角　·　上下移動調整極光</footer><p id="error" hidden></p>
+<script id="vertex" type="x-shader/x-vertex">#version 300 es
+void main(){
+  vec2 xy=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));
+  gl_Position=vec4(xy*2.0-1.0,0.,1.);
+}
+</script>
+<script id="fragment" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+uniform vec2 resolution;
+uniform vec2 pointer;
+uniform float time;
+out vec4 frag;
+
+float hash(vec2 p){
+ vec3 p3=fract(vec3(p.xyx)*.1031);
+ p3+=dot(p3,p3.yzx+33.33);
+ return fract((p3.x+p3.y)*p3.z);
+}
+float noise(vec2 p){
+ vec2 i=floor(p), f=fract(p);
+ f=f*f*(3.-2.*f);
+ return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
+            mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+}
+float fbm(vec2 p){return noise(p)*.55+noise(p*2.03+7.9)*.29+noise(p*4.14-8.1)*.16;}
+vec3 stars(vec2 p,float scale,float cutoff,float t){
+ vec2 cell=floor(p*scale), f=fract(p*scale);
+ float seed=hash(cell+scale);
+ vec2 spot=.21+.59*vec2(hash(cell+.91),hash(cell-2.25));
+ float d=length(f-spot);
+ float twinkle=.55+.45*sin(t*(1.5+seed*4.0)+seed*95.);
+ float strength=smoothstep(cutoff,min(1.,cutoff+.07),seed);
+ return mix(vec3(.53,.65,1.),vec3(1.,.9,.71),hash(cell+6.83))*strength*(.45+.55*twinkle)*(exp(-d*d*170.)+.15*exp(-d*d*19.));
+}
+vec3 curtain(vec2 p,float t,float k){
+ float x=p.x;
+ float anchor=.49+.111*sin(x*2.85+t*.15+k)+.075*sin(x*6.1-t*.24+k*2.2);
+ anchor+=.063*noise(vec2(x*8.2+k,t*.085));
+ float y=p.y-anchor;
+ float ribbon=exp(-abs(y)*20.)*.20+smoothstep(-.034,.007,y)*exp(-max(y,0.)*(4.9+k*.8))*.75;
+ float folds=fbm(vec2(x*13.+sin(y*7.0)*1.1+k,t*.19+y*.42));
+ float strands=noise(vec2(x*166.+4.1*sin(x*4.2+t*.48)+k*16.,y*3.3-t*.11));
+ float window=exp(-pow(abs(x-.17+k*.12)/(.87+k*.12),3.));
+ vec3 rim=mix(vec3(.058,.83,.56),vec3(.13,.61,.89),folds);
+ vec3 crown=mix(vec3(.08,.49,.51),vec3(.38,.20,.72),k*.64+.19);
+ return mix(rim,crown,smoothstep(.015,.38,y))*ribbon*(.27+folds*folds*1.8)*(.53+.78*strands)*window;
+}
+float ridge(float x,float seed){
+ return .51+.18*sin(x*3.16+seed)+.11*sin(x*6.91+seed*2.3)+.049*cos(x*17.51-seed)+.21*(noise(vec2(x*13.7,seed))-.45)+.055*(noise(vec2(x*42.,seed+9.))-.5);
+}
+vec3 mountains(vec3 c,vec2 q,float x,float t,vec3 high,vec3 low,float height,float amplitude,float seed,float frost){
+ float h=height+amplitude*ridge(x,seed);
+ float distance=h-q.y;
+ float edge=smoothstep(-1.4/resolution.y,1.4/resolution.y,distance);
+ float streak=noise(vec2(x*52.+q.y*27.,q.y*30.));
+ float rock=noise(vec2(x*24.-q.y*13.,q.y*42.));
+ float snow=smoothstep(.44,.69,streak*.55+rock*.45+exp(-max(distance,0.)*22.)*.26);
+ vec3 face=mix(low,high,exp(-max(distance,0.)*7.5));
+ face+=vec3(.24,.32,.41)*snow*frost*smoothstep(.3,.69,ridge(x,seed));
+ return mix(c,face,edge);
+}
+void main(){
+ vec2 uv=gl_FragCoord.xy/resolution;
+ float ar=resolution.x/resolution.y;
+ vec2 p=vec2((uv.x-.5)*ar+(pointer.x-.5)*.17,uv.y);
+ float t=time;
+ float galY=.59+.19*p.x+.045*sin(p.x*3.0);
+ float gal=exp(-pow((uv.y-galY)*7.6,2.));
+ vec3 c=mix(vec3(.18,.237,.37),vec3(.026,.044,.113),smoothstep(.22,.92,uv.y));
+ c+=vec3(.12,.143,.254)*gal*(.21+fbm(vec2(p.x*5.2,uv.y*14.0))*.64);
+ c+=stars(p,115.,.963,t)*.69+stars(p+1.7,70.,.981,t)*.85;
+ c+=stars(p+2.4,244.,.855,t)*gal*.40;
+ c+=(curtain(p,t,0.)+curtain(vec2(p.x+.25,p.y+.1),t,.81)*.47)*mix(.36,1.34,pointer.y);
+ float x=p.x;
+ c=mountains(c,uv,x-(pointer.x-.5)*.035,t,vec3(.204,.265,.37),vec3(.082,.11,.19),.219,.26,2.04,.05);
+ c=mountains(c,uv,x-(pointer.x-.5)*.11,t,vec3(.117,.192,.287),vec3(.061,.103,.172),.134,.28,6.65,.23);
+ float stream=fbm(vec2(p.x*4.5-t*.087,uv.y*47.5+.35*sin(p.x*3.0)));
+ float cloud=exp(-pow((uv.y-.230+.016*sin(p.x*2.6))*13.8,2.))*smoothstep(.22,.74,stream);
+ c=mix(c,vec3(.345,.44,.57)+.2*stream,cloud*.71);
+ float soft=fbm(vec2(p.x*5.8-t*.063+17.,uv.y*58.3));
+ c=mix(c,vec3(.32,.42,.55),exp(-pow((uv.y-.161)*17.5,2.))*smoothstep(.38,.73,soft)*.46);
+ c=mountains(c,uv,x+(pointer.x-.5)*.23,t,vec3(.072,.108,.17),vec3(.022,.039,.074),.030,.29,8.72,.32);
+ c=mountains(c,uv,x+(pointer.x-.5)*.53,t,vec3(.048,.071,.129),vec3(.016,.026,.05),-.083,.32,13.58,.12);
+ float fade=1.-.34*dot(uv-.5,uv-.5);
+ frag=vec4(clamp(c*fade+(hash(gl_FragCoord.xy)*2.-1.)*.0034,0.,1.),1.);
+}
+</script><script>
+'use strict';
+const $=id=>document.getElementById(id),canvas=$('night'), fps=$('fps');
+try{
+ const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'high-performance'});
+ if(!gl)throw new Error('瀏覽器須支援 WebGL2。');
+ function compile(id,type){
+   const shader=gl.createShader(type);
+   gl.shaderSource(shader,$(id).textContent.trim());
+   gl.compileShader(shader);
+   if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(shader));
+   return shader;
+ }
+ const program=gl.createProgram();
+ gl.attachShader(program,compile('vertex',gl.VERTEX_SHADER));
+ gl.attachShader(program,compile('fragment',gl.FRAGMENT_SHADER));
+ gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
+ gl.useProgram(program);
+ gl.bindVertexArray(gl.createVertexArray());
+ const res=gl.getUniformLocation(program,'resolution'), pointer=gl.getUniformLocation(program,'pointer'), timer=gl.getUniformLocation(program,'time');
+ let scale=1, last=0, epoch=0, mean=16.7, checkpoint=0, slower=0, active=null, settledAt=0, count=0;
+ let px=.5,py=.75, tx=px,ty=py;
+ const scaleHistory=[];
+ const debug=gl.getExtension('WEBGL_debug_renderer_info');
+ const hardware=debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);
+ function resize(){
+   const dpr=Math.min(window.devicePixelRatio||1,2)*scale;
+   canvas.width=Math.max(1,Math.round(innerWidth*dpr));
+   canvas.height=Math.max(1,Math.round(innerHeight*dpr));
+   gl.viewport(0,0,canvas.width,canvas.height);
+   gl.uniform2f(res,canvas.width,canvas.height);
+   settledAt=performance.now();
+   scaleHistory.push({timeMs:Math.round(settledAt),width:canvas.width,height:canvas.height,scale});
+ }
+ addEventListener('resize',resize);
+ addEventListener('pointermove',e=>{tx=e.clientX/innerWidth;ty=1-e.clientY/innerHeight});
+ resize();
+ function draw(ts){
+   if(!epoch)epoch=ts;
+   const delta=last?ts-last:0;
+   last=ts;
+   if(delta>0){
+     mean+=.09*(delta-mean);
+     if(mean>19.5)slower+=delta;else slower=Math.max(0,slower-delta*2);
+     if(slower>410&&scale>.37&&ts-settledAt>550){
+       scale=Math.max(.37,Math.round(scale*.84*100)/100);slower=0;mean=16.7;resize();
+     }
+     if(ts-checkpoint>250){checkpoint=ts;fps.textContent=(1000/mean).toFixed(0)+' FPS';}
+   }
+   px+=(tx-px)*.105;py+=(ty-py)*.105;
+   gl.uniform2f(pointer,px,py);gl.uniform1f(timer,(ts-epoch)/1000);
+   gl.drawArrays(gl.TRIANGLES,0,3);count++;
+   if(active){
+     active.times.push(ts);
+     if(ts-active.times[0]>=active.duration){
+       const {times,done}=active;
+       active=null;
+       done({times,scaleHistory:scaleHistory.slice(),width:canvas.width,height:canvas.height,scale,hardware});
+     }
+   }
+   requestAnimationFrame(draw);
+ }
+ window.__aurora={ready:true,state:()=>({count,width:canvas.width,height:canvas.height,scale,hardware,px,py,settledAt,mean}),measure:duration=>new Promise(done=>active={duration,done,times:[]})};
+ requestAnimationFrame(draw);
+}catch(err){
+ $('error').hidden=false;$('error').textContent='無法繪製冬夜。'+err.message;
+ window.__aurora={ready:false,error:err.message};
+}
+</script></body></html>

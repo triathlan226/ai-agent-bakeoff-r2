@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>第二輪進階測試｜8 項任務作品展示館</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: #0f172a; color: #e2e8f0;
+    font-family: "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+    line-height: 1.55;
+  }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 36px 24px 64px; }
+
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 20px;
+    padding-bottom: 24px; border-bottom: 1px solid rgba(255,255,255,0.12); margin-bottom: 32px;
+  }
+  header h1 { margin: 0 0 6px; font-size: 28px; color: #f8fafc; }
+  header p { margin: 0; color: #94a3b8; font-size: 14px; }
+  .top-links { display: flex; gap: 10px; flex-wrap: wrap; }
+  .pill-link {
+    padding: 8px 16px; border-radius: 999px;
+    background: #1e293b; border: 1px solid rgba(148,163,184,0.3);
+    font-size: 13px; font-weight: 600; color: #e2e8f0;
+    transition: background 0.15s;
+  }
+  .pill-link:hover { background: #334155; }
+  .pill-link.primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+
+  .kpi-strip {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px; margin-bottom: 32px;
+  }
+  .kpi {
+    background: #1e293b; border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px; padding: 14px 18px;
+  }
+  .kpi .v { font-size: 22px; font-weight: 800; color: #6ee7b7; }
+  .kpi .k { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    gap: 22px;
+  }
+  .card {
+    background: #1e293b;
+    border: 1px solid rgba(255,255,255,0.10);
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .card:hover { transform: translateY(-3px); border-color: rgba(56,189,248,0.45); }
+
+  .thumb-box {
+    position: relative;
+    height: 220px;
+    background: #0b1220;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .thumb-box img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .thumb-badge {
+    position: absolute; top: 10px; left: 10px;
+    background: rgba(15, 23, 42, 0.85); color: #fde047;
+    padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    border: 1px solid rgba(253,224,71,0.3);
+  }
+  .data-preview {
+    padding: 20px; width: 100%; height: 100%;
+    display: flex; flex-direction: column; justify-content: center; gap: 8px;
+    background: linear-gradient(135deg, #132033 0%, #19293f 100%);
+    cursor: default;
+  }
+  .data-preview .stat-row {
+    display: flex; justify-content: space-between; font-size: 13px;
+    padding: 6px 10px; background: rgba(15,23,42,0.55); border-radius: 8px;
+  }
+  .data-preview .stat-row b { color: #38bdf8; }
+
+  .card-body {
+    padding: 18px 20px 20px;
+    display: flex; flex-direction: column; flex: 1;
+  }
+  .card-title { margin: 0 0 8px; font-size: 18px; font-weight: 800; color: #f8fafc; }
+  .card-desc { margin: 0 0 14px; font-size: 13px; color: #cbd5e1; flex: 1; }
+  .metrics {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px;
+  }
+  .tag {
+    font-size: 11px; padding: 3px 8px; border-radius: 6px;
+    background: rgba(16, 185, 129, 0.14); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.28);
+  }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .act-btn {
+    padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700;
+    background: #0f172a; border: 1px solid rgba(255,255,255,0.16); color: #e2e8f0;
+  }
+  .act-btn:hover { background: #334155; }
+  .act-btn.main { background: #0284c7; border-color: #38bdf8; color: #fff; }
+
+  /* Lightbox */
+  #lightbox {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(2, 6, 23, 0.9);
+    display: none; align-items: center; justify-content: center; padding: 24px;
+  }
+  #lightbox.open { display: flex; }
+  #lightbox img { max-width: 95vw; max-height: 90vh; border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,0.8); }
+  #lb-close {
+    position: fixed; top: 18px; right: 24px; font-size: 28px; color: #fff; cursor: pointer;
+    background: rgba(30,41,59,0.85); width: 42px; height: 42px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.2);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>第二輪進階測試｜8 項任務作品展示館</h1>
+      <p>全自動程式產出、實機驗證與誠實指標回報（繁體中文・無生成式模型）</p>
+    </div>
+    <div class="top-links">
+      <a class="pill-link primary" href="./SUMMARY.md">檢視 SUMMARY.md</a>
+      <a class="pill-link" href="./RUN_LOG.md">檢視 RUN_LOG.md</a>
+    </div>
+  </header>
+
+  <div class="kpi-strip">
+    <div class="kpi"><div class="v">8 / 8</div><div class="k">獨立任務完成數</div></div>
+    <div class="kpi"><div class="v">0.0031 px</div><div class="k">任務 1 腳掌踏板最大誤差</div></div>
+    <div class="kpi"><div class="v">60.09 FPS</div><div class="k">任務 4 原生 1080p 實測平均</div></div>
+    <div class="kpi"><div class="v">14 / 14 PASS</div><div class="k">任務 5 原始＋擴充單元測試</div></div>
+    <div class="kpi"><div class="v">SSIM 0.84</div><div class="k">任務 8 1440px 結構相似度</div></div>
+  </div>
+
+  <div class="grid">
+    <!-- Task 1 -->
+    <article class="card">
+      <div class="thumb-box" onclick="openLB('./01_svg_animation/frames_contact.png')">
+        <img src="./01_svg_animation/frames_contact.png" alt="任務1 台灣藍鵲騎單車12格拼圖">
+        <span class="thumb-badge">任務 01｜點擊放大</span>
+      </div>
+      <div class="card-body">
+        <h2 class="card-title">01｜SVG 循環動畫：台灣藍鵲騎單車</h2>
+        <p class="card-desc">純 SMIL 4 秒無縫循環（零 JS、零外部圖），2-link IK 精算雙腳緊踩踏板、輪輻與雙層台灣街景視差不打滑同步、三片長尾羽擺動。</p>
+        <div class="metrics">
+          <span class="tag">最大腳踏板距 0.0031px</span>
+          <span class="tag">接縫誤差 0.0px</span>
+          <span class="tag">耗時 01分31秒</span>
+        </div>
+        <div class="actions">
+          <a class="act-btn main" href="./01_svg_animation/magpie_bike.svg">開啟 SVG 動畫</a>
+          <a class="act-btn" href="./01_svg_animation/preview.mp4">播放 MP4</a>
+          <a class="act-btn" href="./01_svg_animation/check.json">check.json</a>
+        </div>
+      </div>
+    </article>
+
+    <!-- Task 2 -->
+    <article class="card">
+      <div class="thumb-box" onclick="openLB('./02_game/shot_level3_boss.png')">
+        <img src="./02_game/shot_level3_boss.png" alt="任務2 石虎平台遊戲 Boss 戰截圖">
+        <span class="thumb-badge">任務 02｜點擊放大</span>
+      </div>
+      <div class="card-body">
+        <h2 class="card-title">02｜原創平台遊戲：山行者・石虎歸途</h2>
+        <p class="card-desc">單檔 Canvas 2D + Web Audio API 合成音樂音效，3 關主題與原創 Boss「暗影穿山機獸」，`?autoplay=1` 走與玩家相同輸入與物理真實通關。</p>
+        <div class="metrics">
+          <span class="tag">cleared: true</span>
+          <span class="tag">通關 39.72s / 6 死</span>
+          <span class="tag">耗時 03分32秒</span>
+        </div>
+        <div class="actions">
+          <a class="act-btn main" href="./02_game/game.html">開始遊玩</a>
+          <a class="act-btn" href="./02_game/game.html?autoplay=1">觀看自動通關</a>
+          <a class="act-btn" href="./02_game/autoplay_result.json">結果 JSON</a>
+        </div>
+      </div>
+    </article>
+
+    <!-- Task 3 -->
+    <article class="card">
+      <div class="thumb-box" onclick="openLB('./03_3d_model/render_45.png')">
+        <img src="./03_3d_model/render_45.png" alt="任務3 台灣街角 3D 場景 45度渲染">
+        <span class="thumb-badge">任務 03｜點擊放大</span>
+      </div>
+      <div class="card-body">
+        <h2 class="card-title">03｜程式建模 3D 場景：台灣街角</h2>
+        <p class="card-desc">Python 手工生成 glTF 2.0 二進位檔 `street_corner.glb`：紅綠「郵」字郵筒（1.2m）、台灣速克達、路燈、紅磚與導盲磚人行道，搭配 three@0.169.0 互動檢視器。</p>
+        <div class="metrics">
+          <span class="tag">73 節點 / 4,528 △</span>
+          <span class="tag">GLTFLoader 0 錯誤</span>
+          <span class="tag">耗時 02分19秒</span>
+        </div>
+        <div class="actions">
+          <a class="act-btn main" href="./03_3d_model/viewer.html">開啟 3D 檢視器</a>
+          <a class="act-btn" href="./03_3d_model/street_corner.glb">下載 GLB</a>
+          <a class="act-btn" href="./03_3d_model/model_stats.json">stats.json</a>
+        </div>
+      </div>
+    </article>
+
+    <!-- Task 4 -->
+    <article class="card">
+      <div class="thumb-box" onclick="openLB('./04_shader/preview.png')">
+        <img src="./04_shader/preview.png" alt="任務4 WebGL2 合歡山冬夜極光著色器">
+        <span class="thumb-badge">任務 04｜點擊放大</span>
+      </div>
+      <div class="card-body">
+        <h2 class="card-title">04｜WebGL2 即時畫面：合歡山的冬夜</h2>
+        <p class="card-desc">原生 WebGL2 API + 手寫 GLSL 300 es 即時算繪極光幕簾、斜向銀河與閃爍星空、多層合歡山脊及流動山谷雲海，內建 FPS 顯示與自適應降解析度保護。</p>
+        <div class="metrics">
+          <span class="tag">1080p 平均 60.09 FPS</span>
+          <span class="tag">最低 60.0 FPS</span>
+          <span class="tag">耗時 02分03秒</span>
+        </div>
+        <div class="actions">
+          <a class="act-btn main" href="./04_shader/aurora.html">開啟即時 Shader</a>
+          <a class="act-btn" href="./04_shader/fps.json">fps.json</a>
+        </div>
+      </div>
+    </article>
+
+    <!-- Task 5 -->
+    <article class="card">
+      <div class="thumb-box">
+        <div class="data-preview">
+          <div class="stat-row"><span>原始 tests/ 單元測試</span><b>9 / 9 PASS</b></div>
+          <div class="stat-row"><span>補充 tests_extra/ 測試</span><b>5 / 5 PASS</b></div>
+          <div class="stat-row"><span>已定位並修正缺陷</span><b>6 項（零改 tests/）</b></div>
+          <div class="stat-row"><span>tests/ SHA256 比對</span><b>100% 未修改</b></div>
+        </div>
+        <span class="thumb-badge">任務 05｜程式碼修復</span>
+      </div>
+      <div class="card-body">
+        <h2 class="card-title">05｜接手修 bug：學期成績處理工具</h2>
+        <p class="card-desc">修正可變預設參數、Excel BOM、Decimal `.05` 進位、`>= 60` 等第邊界、競賽跳號排名與平均精度 6 項問題，並撰寫根因報告與補充測試。</p>
+        <div class="metrics">
+          <span class="tag">14/14 測試全過</span>
+          <span class="tag">耗時 02分02秒</span>
+        </div>
+        <div class="actions">
+          <a class="act-btn main" href="./05_bugfix/FIX_NOTES.md">FIX_NOTES.md</a>
+          <a class="act-btn" href="./05_bugfix/grades/core.py">core.py</a>
+          <a class="act-btn" href="./05_bugfix/tests_extra/test_extra.py">test_extra.py</a>
+        </div>
+      </div>
+    </article>
+
+    <!-- Task 6 -->
+    <article class="card">
+      <div class="thumb-box">
+        <div class="data-preview">
+          <div class="stat-row"><span>清理後有效筆數</span><b>1,194 筆（排除 70）</b></div>
+          <div class="stat-row"><span>第 3 季淨營收（扣退貨）</span><b>NT$ 219,275</b></div>
+          <div class="stat-row"><span>淨銷量冠軍品項</span><b>珍珠奶茶 (845 杯)</b></div>
+          <div class="stat-row"><span>Excel 原生公式與圖表</span><b>全公式 + 3 圖表</b></div>
+        </div>
+        <span class="thumb-badge">任務 06｜數據清理</span>
+      </div>
+      <div class="card-body">
+        <h2 class="card-title">06｜髒資料清理與分析：茶語時光 Q3</h2>
+        <p class="card-desc">依 8 條規範清理 POS 匯出檔（含民國/西元日期、臺台門市、付款英文別名、補齊空白金額與排除異常單），產出全 Excel 公式工作簿與分析報告。</p>
+        <div class="metrics">
+          <span class="tag">淨杯數 3,508 杯</span>
+          <span class="tag">8 月 MoM +1.34%</span>
+          <span class="tag">耗時 00分55秒</span>
+        </div>
+        <div class="actions">
+          <a class="act-btn main" href="./06_data/REPORT.md">REPORT.md</a>
+          <a class="act-btn" href="./06_data/analysis.xlsx">analysis.xlsx</a>
+          <a class="act-btn" href="./06_data/cleaned.csv">cleaned.csv</a>
+        </div>
+      </div>
+    </article>
+
+    <!-- Task 7 -->
+    <article class="card">
+      <div class="thumb-box">
+        <div class="data-preview">
+          <div class="stat-row"><span>2026/1-10 電動機車累計</span><b>34,839 輛</b></div>
+          <div class="stat-row"><span>Gogoro 1-10 月累計</span><b>28,313 輛 (+21.1%)</b></div>
+          <div class="stat-row"><span>經濟部累計補助能源站</span><b>6,903 站（換電 5,368）</b></div>
+          <div class="stat-row"><span>真實引用來源 / 字數</span><b>21 筆 / 2,385 字</b></div>
+        </div>
+        <span class="thumb-badge">任務 07｜網路實查</span>
+      </div>
+      <div class="card-body">
+        <h2 class="card-title">07｜產業研究：2026 年 1～10 月台灣電動機車</h2>
+        <p class="card-desc">優先實查經濟部電動機車產業網與環境部公告，交叉比對 U-CAR、工商時報與風傳媒數據，誠實標註缺口並辨析 3 項來源數據矛盾。</p>
+        <div class="metrics">
+          <span class="tag">21 筆來源 ≤40字摘錄</span>
+          <span class="tag">無估算冒充</span>
+          <span class="tag">耗時 06分16秒</span>
+        </div>
+        <div class="actions">
+          <a class="act-btn main" href="./07_research/report.md">report.md</a>
+          <a class="act-btn" href="./07_research/sources.csv">sources.csv</a>
+        </div>
+      </div>
+    </article>
+
+    <!-- Task 8 -->
+    <article class="card">
+      <div class="thumb-box" onclick="openLB('./08_replicate/diff_1440.png')">
+        <img src="./08_replicate/diff_1440.png" alt="任務8 網頁復刻與原稿差異對比圖">
+        <span class="thumb-badge">任務 08｜點擊放大</span>
+      </div>
+      <div class="card-body">
+        <h2 class="card-title">08｜設計稿精準復刻：山嵐露營季</h2>
+        <p class="card-desc">單檔 HTML/CSS + 內嵌 SVG 與 Google Fonts Noto Sans TC 復刻 1440px 設計稿（零設計稿切圖），並額外實作無溢出 390px 手機版響應式排版。</p>
+        <div class="metrics">
+          <span class="tag">高度差 0px (2501px)</span>
+          <span class="tag">SSIM 0.84 / MAE 9.0</span>
+          <span class="tag">耗時 05分18秒</span>
+        </div>
+        <div class="actions">
+          <a class="act-btn main" href="./08_replicate/index.html">開啟復刻網頁</a>
+          <a class="act-btn" href="./08_replicate/shot_390.png">手機版截圖</a>
+          <a class="act-btn" href="./08_replicate/similarity.json">similarity.json</a>
+        </div>
+      </div>
+    </article>
+  </div>
+</div>
+
+<div id="lightbox" onclick="closeLB()">
+  <div id="lb-close" onclick="closeLB()">✕</div>
+  <img id="lb-img" src="" alt="放大預覽">
+</div>
+<script>
+  function openLB(src) {
+    document.getElementById('lb-img').src = src;
+    document.getElementById('lightbox').classList.add('open');
+  }
+  function closeLB() {
+    document.getElementById('lightbox').classList.remove('open');
+  }
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLB(); });
+</script>
+</body>
+</html>

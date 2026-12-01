@@ -1,0 +1,73 @@
+{
+  "method": "Chromium 暫停 SVG SMIL，逐格取腳掌中心與踏板中心的螢幕座標矩陣",
+  "samples": [
+    {
+      "time_seconds": 0.0,
+      "near_foot_px": 0,
+      "far_foot_px": 0
+    },
+    {
+      "time_seconds": 0.333333,
+      "near_foot_px": 0,
+      "far_foot_px": 0
+    },
+    {
+      "time_seconds": 0.666667,
+      "near_foot_px": 0,
+      "far_foot_px": 0
+    },
+    {
+      "time_seconds": 1.0,
+      "near_foot_px": 0,
+      "far_foot_px": 0
+    },
+    {
+      "time_seconds": 1.333333,
+      "near_foot_px": 0,
+      "far_foot_px": 0
+    },
+    {
+      "time_seconds": 1.666667,
+      "near_foot_px": 0,
+      "far_foot_px": 0
+    },
+    {
+      "time_seconds": 2.0,
+      "near_foot_px": 0,
+      "far_foot_px": 0
+    },
+    {
+      "time_seconds": 2.333333,
+      "near_foot_px": 0,
+      "far_foot_px": 0
+    },
+    {
+      "time_seconds": 2.666667,
+      "near_foot_px": 0,
+      "far_foot_px": 0
+    },
+    {
+      "time_seconds": 3.0,
+      "near_foot_px": 0,
+      "far_foot_px": 0
+    },
+    {
+      "time_seconds": 3.333333,
+      "near_foot_px": 0,
+      "far_foot_px": 0
+    },
+    {
+      "time_seconds": 3.666667,
+      "near_foot_px": 0,
+      "far_foot_px": 0
+    }
+  ],
+  "checked_frames": 120,
+  "loop_pixel_identical": true,
+  "wheel_radius_px": 94,
+  "wheel_turns": 2,
+  "foreground_travel_px": 1181.2388377497623,
+  "background_travel_px": 590.6194188748811,
+  "preview_seconds": 12,
+  "preview_fps": 30
+}

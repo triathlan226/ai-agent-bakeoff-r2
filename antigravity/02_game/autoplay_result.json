@@ -1,0 +1,17 @@
+{
+  "cleared": true,
+  "seconds": 39.72,
+  "deaths": 6,
+  "score": 7400,
+  "localStorage_record": {
+    "bestScore": 7400,
+    "bestTimeSec": 39.72,
+    "clears": 1
+  },
+  "shots_captured": {
+    "1": true,
+    "2": true,
+    "3": true
+  },
+  "console_errors": []
+}

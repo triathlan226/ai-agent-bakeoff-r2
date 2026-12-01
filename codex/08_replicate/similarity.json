@@ -1,0 +1,33 @@
+{
+  "similarity_percent": 99.9542,
+  "mean_absolute_rgb_error": 0.1167,
+  "exact_pixel_percent": 92.0634,
+  "within_rgb_8_percent": 99.8046,
+  "reference_dimensions": [
+    1440,
+    2501
+  ],
+  "desktop_dimensions": [
+    1440,
+    2501
+  ],
+  "mobile_dimensions": [
+    390,
+    3126
+  ],
+  "section_similarity_percent": {
+    "頁首": 99.9984,
+    "主視覺與統計": 99.9386,
+    "活動特色": 99.9924,
+    "方案價格": 99.9169,
+    "評價與頁尾": 99.9793
+  },
+  "method": "Chrome 1440 CSS px、DPR 1 全頁截圖。由左上對齊，不縮放、不裁切，以 100 ×（1 − RGB 三色通道平均絕對誤差 ÷ 255）量測。高度不等的部分以最大誤差計入。",
+  "overlay": "在淡化的設計稿上以紅色標示差異，取同像素最大通道差放大四倍作疊色比例。",
+  "font": "本機 Noto Sans TC，fallback 為微軟正黑體。",
+  "validation": {
+    "mobile_horizontal_overflow": false,
+    "dialogs": true,
+    "network_requests": 0
+  }
+}
