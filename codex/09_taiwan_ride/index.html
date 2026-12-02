@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#142e34"><title>騎遍福爾摩沙</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='9' fill='%23173339'/%3E%3Cpath d='M8 36 21 14l7 10 5-6 7 18z' fill='none' stroke='%23efc686' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;color:#f4eedc;background:#17343b;font-synthesis:none;--ink:#17343b;--panel:#17343bea;--light:#f4eedc;--muted:#b5c6bd;--teal:#98d6c3;--gold:#efc686;--edge:#a6c6b24a;--red:#fe9c83}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none}button,a{color:inherit;font:inherit}button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}button:focus-visible,a:focus-visible{outline:2px solid #ffe2a4;outline-offset:4px}button[hidden],div[hidden],section[hidden],span[hidden],canvas[hidden]{display:none!important}
+#game,#rain,#glass{position:absolute;inset:0;width:100%;height:100%;display:block}#rain,#glass{pointer-events:none}#glass{background:linear-gradient(90deg,#0b242b31,transparent 34%,transparent 70%,#122b3519);box-shadow:inset 0 0 120px #0b233742}
+#glass.hit{animation:impact .45s ease-out}@keyframes impact{0%{box-shadow:inset 0 0 100px 15px #c34036cc}100%{box-shadow:inset 0 0 120px #0b233742}}
+button{border:1px solid var(--edge);background:#24424ae8;min-height:38px;border-radius:6px;padding:7px 12px;color:#f4eedc;font-weight:650}
+button:hover{background:#3a5b60}
+.icon{display:inline-flex;align-items:center;gap:6px}
+.icon svg,.basemark svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+#hud{position:absolute;inset:0;pointer-events:none}#hud button{pointer-events:auto}
+.hud-top{position:absolute;inset:23px 27px auto;display:flex;justify-content:space-between;align-items:start;gap:16px}
+.hud-left{display:flex;flex-direction:column;gap:13px;max-width:100%}
+.basemark{display:inline-flex;align-items:center;gap:8px;color:#f9f4e4;width:max-content;background:#163339ed;border:1px solid var(--edge);border-radius:6px;padding:7px 11px;font-weight:800;font-size:14px;letter-spacing:.11em}
+.basemark svg{color:var(--gold);width:16px}
+.mission{background:var(--panel);border:1px solid var(--edge);border-left:3px solid var(--gold);border-radius:7px;padding:12px 15px 14px;width:252px;min-height:100px;box-shadow:0 8px 23px #0b222735}
+.mission-row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;color:var(--teal)}
+#next-name{font-size:clamp(20px,2vw,28px);line-height:1.26;font-weight:800;letter-spacing:.055em;margin:4px 0 5px}
+#next-detail{font-size:12px;color:var(--muted);min-height:19px}
+.progress{display:flex;gap:5px;margin-top:10px}
+.progress i{height:3px;flex:1;background:#89a99c4a;border-radius:2px}
+.progress .done{background:#98d6c3}.progress .current{background:#efc686}
+.hud-controls{display:flex;gap:7px;align-items:flex-start;justify-content:flex-end;flex-wrap:wrap;max-width:56vw}
+.conditions{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--edge);padding:7px 10px;min-height:38px;border-radius:6px;font-variant-numeric:tabular-nums;font-weight:650}
+#weather{display:inline-flex;align-items:center;gap:5px;color:#d4e5d9}
+#weather svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.5}
+#hud-time{color:#f5d6a4}#fps{background:#142e34ed;border:1px solid var(--edge);border-radius:5px;position:absolute;top:72px;right:27px;font:650 12px/1.5 "Noto Sans TC",sans-serif;padding:6px 10px;color:var(--teal)}
+.hud-bottom{position:absolute;inset:auto 27px 23px;display:flex;justify-content:space-between;align-items:end;gap:12px}
+.speed-panel{width:191px;flex:none;background:var(--panel);border:1px solid var(--edge);border-radius:10px;box-shadow:0 9px 26px #0b222749;padding:6px 14px 12px}
+.gauge{height:110px;position:relative;text-align:center}
+.gauge svg{position:absolute;inset:0;margin:auto;width:145px;height:108px;overflow:visible}
+#gauge-color{transition:stroke .15s}
+.speed-val{position:absolute;inset:35px 0 auto;font-variant-numeric:tabular-nums;font-size:39px;line-height:1.08;font-weight:850;color:#fff0cb}
+.speed-unit{position:absolute;inset:81px 0 auto;font-size:11px;color:#b8d2c7}
+.fuel-line{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#d8e1cf;font-variant-numeric:tabular-nums}.fuel-line span:last-child{color:var(--gold);font-weight:750}
+.fuel{height:5px;background:#91a69b4b;border-radius:4px;margin-top:5px;overflow:hidden}.fuel i{display:block;width:74%;height:100%;border-radius:4px;background:#9dd5bb}.fuel i.low{background:#ecad71}
+#nearby{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);text-align:center;max-width:min(50vw,540px);min-width:120px;display:grid;justify-items:center;gap:8px}
+#instruction{font-size:12px;background:#163339d1;border:1px solid var(--edge);border-radius:6px;padding:5px 9px;color:#e8e9d5}
+#traffic-hint{font-size:13px;font-weight:700;background:#15333bec;border:1px solid var(--edge);padding:7px 11px;border-radius:6px;letter-spacing:.015em}
+.traffic-eye{display:inline-block;width:9px;height:9px;margin-right:7px;border-radius:50%;background:#ff805f;box-shadow:0 0 8px #f46d5685}.traffic-eye.amber{background:#f8bc65}.traffic-eye.green{background:#65e298;box-shadow:0 0 8px #86dcb27d}
+#map-toggle{padding:0;min-height:0;border:1px solid var(--edge);border-radius:10px;width:170px;overflow:hidden;background:var(--panel);box-shadow:0 9px 26px #0b222749;text-align:left;flex:none}
+#map-toggle .map-label{display:flex;justify-content:space-between;align-items:center;padding:8px 10px 7px;border-bottom:1px solid var(--edge);font-size:12px}
+#map-toggle .map-label b{font-weight:700}#map-toggle .map-label span{color:var(--teal);font-size:11px}
+#mini{display:block;width:100%;height:auto;aspect-ratio:170/202}
+#map-toggle.large{width:min(301px,36vw)}
+#message{position:absolute;top:21%;left:50%;transform:translateX(-50%);max-width:75vw;padding:8px 14px;background:#16343aea;border:1px solid var(--edge);border-radius:7px;color:var(--gold);font-size:14px;font-weight:750;text-align:center}
+#message.bad{color:#ffb7a1;background:#4a2d2bea}
+#touch{display:none;position:absolute;inset:auto 15px max(16px,env(safe-area-inset-bottom));gap:8px;pointer-events:none}
+#touch button{min-width:52px;min-height:48px;padding:5px 9px;border-radius:8px;touch-action:none;user-select:none;box-shadow:0 5px 15px #0b1c2685}
+#touch button:active,#touch button.active{background:#87beaf;color:#153538}
+.touch-row{display:flex;gap:6px;pointer-events:auto}.touch-row:first-child{margin-right:auto}
+.menu-screen{position:absolute;inset:0;overflow:auto;display:grid;align-items:center;z-index:4;background:linear-gradient(90deg,#102d37d7 0%,#15313989 41%,#1938410e 72%);padding:28px max(6vw,25px)}
+.menu-panel{width:min(520px,100%);padding:27px 0 25px}
+.menu-mark{display:inline-flex;gap:10px;align-items:center;color:#fae4bb;font-weight:650;font-size:14px;letter-spacing:.14em;margin-bottom:12px}
+.menu-mark svg{width:35px;height:35px;background:#fcdda317;border:1px solid var(--edge);padding:5px;border-radius:7px;stroke:#f6d7a1;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+h1,h2,p{margin-top:0}
+.menu-panel h1{font-family:"Noto Serif TC","Noto Sans TC",serif;font-size:clamp(59px,8vw,114px);font-weight:850;line-height:.99;letter-spacing:.025em;color:#fff1cc;margin:8px 0 22px;text-shadow:0 5px 32px #10292f87}
+.menu-panel h1 span{display:block;font-size:.79em;line-height:1.08}
+.menu-panel p{font-size:17px;line-height:1.6;color:#e0e9d8;margin-bottom:17px;font-weight:550}
+.route-list{list-style:none;padding:0;margin:0 0 26px;display:flex;flex-wrap:wrap;gap:7px}
+.route-list li{background:#21484bde;border:1px solid var(--edge);border-radius:4px;padding:5px 8px;font-size:12px;color:#eff0db;font-weight:650}
+.menu-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.primary{background:#f2ce91;color:#19383b;border-color:#f2ce91;font-weight:800}
+.primary:hover{background:#ffe1a8}.menu-actions button{padding:9px 15px;min-height:49px;font-size:15px}
+#menu-best{white-space:normal;margin-top:17px;color:#c3dcd0;font-size:13px}
+.panel-screen{position:absolute;inset:0;z-index:5;display:grid;place-items:center;overflow:auto;background:#112630b8;padding:16px}
+.panel{background:#19373eeF;border:1px solid #a8cabc75;border-radius:13px;width:min(570px,100%);max-height:calc(100dvh - 36px);overflow:auto;padding:31px 32px 30px;box-shadow:0 16px 55px #071b27a0}
+.panel h2{font-family:"Noto Serif TC","Noto Sans TC",serif;margin-bottom:7px;color:#ffe7b7;letter-spacing:.035em;font-size:clamp(31px,5vw,49px);line-height:1.26}
+.panel p{color:#d9e7d8;font-size:15px;line-height:1.62;margin-bottom:15px}
+.panel .stack{display:flex;gap:8px;flex-wrap:wrap}
+.help-list{margin:5px 0 20px;display:grid;grid-template-columns:1fr 1fr;gap:7px 15px;font-size:13px}
+.help-list dt{color:#f8dcab;font-weight:650}.help-list dd{margin:0;color:#d0e2d7}
+.help-list div{border-top:1px solid var(--edge);padding:6px 1px}.help-list small{color:#b5cfc5}
+.results-head{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:22px}
+.results-head h2{margin-bottom:4px}.results-head p{margin-bottom:0}
+.grade{width:83px;height:86px;display:grid;place-content:center;background:#efc686;color:#19383b;flex:none;border-radius:9px;font:850 54px/1 "Noto Serif TC",serif}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:19px;list-style:none;padding:0}
+.stats li{padding:8px 7px 9px;border-top:1px solid var(--edge);color:#b5c6bd;font-size:12px}
+.stats strong{display:block;color:#f5e8cd;font-size:clamp(15px,2.7vw,24px);font-weight:780;font-variant-numeric:tabular-nums;margin:2px 0}
+.result-route{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:20px}
+.result-route span{padding:4px 7px;background:#36574e;color:#ddf3e4;border-radius:4px;font-size:12px}
+.result-route .missed{background:#565852;color:#d0cbb9}#error-panel .panel p{line-height:1.6}
+@media (max-width:800px),(pointer:coarse){
+ #touch{display:flex}.hud-top{inset:14px 13px auto;gap:6px}.hud-left{gap:7px}
+ .mission{width:183px;min-height:82px;padding:8px 10px 10px}.mission-row,#next-detail{font-size:11px}.progress{margin-top:6px}
+ .hud-controls{gap:4px}.hud-controls button{font-size:11px;min-height:31px;padding:4px 6px}.hud-controls button .optional{display:none}
+ .conditions{font-size:11px;min-height:31px;padding:3px 6px;gap:5px}.icon svg{width:15px;height:15px}
+ .basemark{font-size:12px;padding:5px 8px}.basemark svg{height:13px;width:13px}#fps{top:88px;right:13px}
+ .hud-bottom{inset:auto 13px 76px;gap:7px}.speed-panel{width:121px;padding:2px 8px 8px}.gauge{height:74px}
+ .gauge svg{width:101px;height:75px}.speed-val{font-size:27px;inset:23px 0 auto}.speed-unit{font-size:9px;inset:57px 0 auto}
+ .fuel-line{font-size:10px}.fuel{height:4px;margin-top:4px}#map-toggle{width:104px}.map-label b{font-size:11px}
+ #map-toggle .map-label{padding:4px 6px}#map-toggle.large{width:min(225px,54vw)}#nearby{bottom:205px;min-width:0;max-width:calc(100% - 28px);width:max-content}
+ #instruction{display:none}#instruction.notice{display:block}#traffic-hint{font-size:12px;padding:5px 9px}#message{top:19%;font-size:12px}
+}
+@media(max-width:550px){
+ .menu-screen{align-items:end;padding:18px 23px 28px;background:linear-gradient(0deg,#102a34f5 0%,#15313976 64%,#132e3517)}
+ .menu-panel{padding:14px 0 10px}.menu-panel h1{font-size:clamp(54px,14vw,68px);line-height:.96;margin-bottom:15px}
+ .menu-mark{margin-bottom:4px;font-size:12px}.menu-mark svg{width:26px;height:26px}
+ .menu-panel p{font-size:14px;margin-bottom:14px}.route-list{margin-bottom:15px;gap:4px}
+ .route-list li{font-size:11px;padding:4px 6px}.menu-actions{gap:6px}.menu-actions button{min-height:43px;padding:6px 10px;font-size:13px}
+ .panel{padding:22px 16px}.help-list{gap:6px 8px;font-size:12px}.grade{width:61px;height:65px;font-size:38px}.results-head{margin-bottom:16px}
+ .stats{gap:3px}.stats li{padding-inline:3px}.stats strong{font-size:18px}
+}
+@media(max-width:410px){#touch button{min-width:44px;padding-inline:6px;font-size:13px}.touch-row{gap:4px}}
+@media(max-height:550px) and (orientation:landscape){.hud-top{top:8px}.mission{min-height:0;padding:5px 7px}.mission .progress,#next-detail{display:none}#next-name{font-size:17px}.hud-bottom{bottom:55px}.speed-panel{width:107px}.gauge{height:63px}.speed-unit{top:51px}.gauge svg{width:90px;height:65px}#map-toggle{width:87px}#touch{bottom:6px}#touch button{min-height:37px}#nearby{bottom:61px}.menu-panel h1{font-size:48px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style></head>
+<body>
+<canvas id="game" aria-label="迷你台灣島機車駕駛畫面"></canvas><canvas id="rain" aria-hidden="true"></canvas><div id="glass" aria-hidden="true"></div>
+<div id="hud" hidden>
+ <div class="hud-top">
+  <div class="hud-left">
+   <div class="basemark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 19 7-12 4 6 3-4 4 10H3z"/><path d="m7 19 4-6"/></svg>騎遍福爾摩沙</div>
+   <section class="mission" aria-label="目前任務"><div class="mission-row"><span id="tour-mode">環島路線</span><span id="checkpoint-count">0／5</span></div><div id="next-name">台北 101</div><div id="next-detail"></div><div class="progress" id="progress" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></section>
+  </div>
+  <div class="hud-controls">
+   <div class="conditions"><span id="hud-time"></span><span id="weather"></span></div>
+   <button id="camera" class="icon" aria-label="切換視角"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3"/></svg><span class="optional">視角</span></button>
+   <button id="sound" class="icon" aria-label="開啟聲音" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="m17 10 4 4m0-4-4 4" id="sound-path"/></svg><span class="optional" id="sound-label">聲音</span></button>
+   <button id="pause" class="icon" aria-label="暫停"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14m6-14v14"/></svg><span class="optional">暫停</span></button>
+  </div>
+ </div>
+ <div id="fps" hidden></div>
+ <div class="hud-bottom">
+  <section class="speed-panel" aria-label="時速與燃油">
+   <div class="gauge"><svg viewBox="0 0 146 109" aria-hidden="true"><path d="M27 94 A56 56 0 1 1 119 94" fill="none" stroke="#54716b" stroke-width="3" pathLength="100"/><path id="gauge-color" d="M27 94 A56 56 0 1 1 119 94" fill="none" stroke="#f5cb86" stroke-width="3.5" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/><g id="dial-ticks"></g></svg><strong class="speed-val" id="speed">0</strong><span class="speed-unit">公里／小時</span></div>
+   <div class="fuel-line"><span>油量</span><span id="fuel-pct">74%</span></div><div class="fuel"><i id="fuel-fill"></i></div>
+  </section>
+  <button id="map-toggle" type="button" aria-label="放大環島小地圖" aria-pressed="false"><span class="map-label"><b>環島路線</b><span>地圖</span></span><canvas id="mini" width="340" height="404" aria-label="台灣輪廓、環島路線、車輛、打卡點與油站位置"></canvas></button>
+ </div>
+ <div id="nearby"><div id="traffic-hint" hidden></div><div id="instruction">方向鍵騎車 · C 視角 · T 時間 · Y 天氣</div></div>
+ <div id="message" role="status" aria-live="polite" hidden></div>
+ <div id="touch" aria-label="觸控騎乘">
+  <div class="touch-row"><button data-touch="left" aria-label="向左轉">向左</button><button data-touch="right" aria-label="向右轉">向右</button></div>
+  <div class="touch-row"><button data-touch="service">加油</button><button data-touch="brake">煞車</button><button data-touch="gas">油門</button></div>
+ </div>
+</div>
+<section id="start-screen" class="menu-screen" aria-labelledby="game-title">
+ <div class="menu-panel">
+  <div class="menu-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2l4 1 2 4-2 3-1 6-3 4-2 3-3-3-3-2 1-6 2-5 2-3z"/><path d="M13 7c-4 4-4 10-2 13"/></svg>機車環島旅行</div>
+  <h1 id="game-title"><span>騎遍</span>福爾摩沙</h1>
+  <p>沿著島嶼海岸與山路，依序打卡五處地標，再騎回出發點。</p>
+  <ol class="route-list"><li>台北 101</li><li>日月潭</li><li>阿里山</li><li>墾丁燈塔</li><li>太魯閣</li></ol>
+  <div class="menu-actions"><button id="start" class="primary">開始騎乘</button><button id="demo">自動示範</button><button id="open-help">操作說明</button></div>
+  <div id="menu-best"></div>
+ </div>
+</section>
+<section id="pause-screen" class="panel-screen" hidden aria-labelledby="pause-title">
+ <div class="panel"><h2 id="pause-title">旅途暫停</h2><p>恢復騎乘後，遊戲時間與車流會接著前進。</p><div class="stack"><button id="resume" class="primary">繼續騎乘</button><button id="pause-help">操作說明</button><button id="pause-weather">切換天氣</button><button id="pause-time">快轉時間</button><button id="pause-fps">顯示 FPS</button><button id="quit">回到主選單</button></div></div>
+</section>
+<section id="help-screen" class="panel-screen" hidden aria-labelledby="help-title">
+ <div class="panel"><h2 id="help-title">操作說明</h2><p>依序通過路邊的地標打卡線。出發油量不足以跑完一圈，請靠近橘色加油站標記並停車，再按加油鍵。</p>
+  <dl class="help-list">
+   <div><dt>加速／煞車</dt><dd>↑、W／↓、S 或空白鍵<br><small>手把 R2 或 A／L2 或 B</small></dd></div>
+   <div><dt>左右轉向</dt><dd>←、→ 或 A、D<br><small>手把左搖桿或方向鍵</small></dd></div>
+   <div><dt>加油／喇叭</dt><dd>F／H<br><small>手把 LB／X</small></dd></div>
+   <div><dt>視角／快轉</dt><dd>C／T<br><small>手把 Y／RB</small></dd></div>
+   <div><dt>天氣／畫格率</dt><dd>Y／K<br><small>手機可從暫停選單切換</small></dd></div>
+   <div><dt>暫停／地圖</dt><dd>Esc 或 P／M<br><small>手把開始鍵／點一下小地圖</small></dd></div>
+  </dl><div class="stack"><button id="help-back" class="primary">返回</button></div>
+ </div>
+</section>
+<section id="results" class="panel-screen" hidden aria-labelledby="result-title">
+ <div class="panel"><div class="results-head"><div><h2 id="result-title">環島完成</h2><p id="result-copy"></p></div><strong class="grade" id="grade" aria-label="本次評等"></strong></div>
+  <ul class="stats" id="result-stats"></ul><div class="result-route" id="result-route"></div><p id="result-best"></p>
+  <div class="stack"><button id="again" class="primary">再次出發</button><button id="result-home">回到主選單</button></div>
+ </div>
+</section>
+<section id="error-panel" class="panel-screen" hidden><div class="panel"><h2>目前無法啟動遊戲</h2><p id="error-text">請使用可執行 WebGL2 的瀏覽器。</p></div></section>
+<script src="ride.bundle.js"></script></body></html>

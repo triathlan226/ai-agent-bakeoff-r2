@@ -1,0 +1,79 @@
+{
+  "checkpoint_events": [
+    {
+      "time": 13.689,
+      "kind": "checkpoint",
+      "text": "已打卡 · 台北 101",
+      "checkpoint": 1,
+      "name": "台北 101"
+    },
+    {
+      "time": 36.289,
+      "kind": "checkpoint",
+      "text": "已打卡 · 日月潭",
+      "checkpoint": 2,
+      "name": "日月潭"
+    },
+    {
+      "time": 50.033,
+      "kind": "checkpoint",
+      "text": "已打卡 · 阿里山",
+      "checkpoint": 3,
+      "name": "阿里山"
+    },
+    {
+      "time": 69.511,
+      "kind": "service",
+      "text": "南端加油站 · 已加滿油"
+    },
+    {
+      "time": 77.622,
+      "kind": "checkpoint",
+      "text": "已打卡 · 墾丁燈塔",
+      "checkpoint": 4,
+      "name": "墾丁燈塔"
+    },
+    {
+      "time": 113.289,
+      "kind": "checkpoint",
+      "text": "已打卡 · 太魯閣",
+      "checkpoint": 5,
+      "name": "太魯閣"
+    },
+    {
+      "time": 134.044,
+      "kind": "result",
+      "text": "環島完成"
+    }
+  ],
+  "traffic_count": 28,
+  "minimum_observed_same_direction_gap": 6.339580267851034,
+  "pumps_during_demo": 1,
+  "intersection_speed_kmh": 0.0,
+  "intersection_ai_stopped": 2,
+  "offline_requests": [
+    "file:///C:/Users/User/Documents/foever1/wife/ai-agent-bakeoff-r2/codex/09_taiwan_ride/index.html?demo=1",
+    "file:///C:/Users/User/Documents/foever1/wife/ai-agent-bakeoff-r2/codex/09_taiwan_ride/ride.bundle.js",
+    "file:///C:/Users/User/Documents/foever1/wife/ai-agent-bakeoff-r2/codex/09_taiwan_ride/index.html",
+    "file:///C:/Users/User/Documents/foever1/wife/ai-agent-bakeoff-r2/codex/09_taiwan_ride/ride.bundle.js"
+  ],
+  "keyboard": true,
+  "pause_freezes_simulation": true,
+  "both_camera_modes": true,
+  "weather_cycle": true,
+  "audio_context": "running",
+  "collision_observed_with_keyboard": 1,
+  "multi_touch": true,
+  "mobile_map": true,
+  "simulated_gamepad_api": true,
+  "adaptive_quality_under_simulated_delay": {
+    "index": 1,
+    "label": "中",
+    "scale": 0.85,
+    "renderWidth": 1224,
+    "renderHeight": 731,
+    "drawCalls": 115,
+    "triangles": 163362
+  },
+  "localhost_playable": true
+}

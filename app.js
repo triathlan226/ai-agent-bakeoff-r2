@@ -19,6 +19,70 @@ const AGENTS = {
   },
 };
 
+const R3_RIDE = {
+  id: 9,
+  short: "09 騎遍福爾摩沙",
+  scenes: {
+    "shot_day.png": "白天環島公路與地標",
+    "shot_night_rain.png": "夜晚雨天與照明效果",
+    "shot_intersection.png": "紅綠燈路口與台灣小地圖",
+    "shot_result.png": "?demo=1 自動環島結算",
+  },
+  agents: {
+    codex: {
+      model: "GPT-6.2 Sol（高）· Rolldown 離線包",
+      time: "36m 01s",
+      revisions: "5 項修正",
+      kpis: [
+        { val: "60.0 FPS", lbl: "1344×756 (低畫質)" },
+        { val: "134.0s · S級", lbl: "0 碰撞 · 加油 1 次" },
+        { val: "100% 離線", lbl: "打包 Three.js" },
+      ],
+      notes: [
+        "<strong>視覺最像商業獨立遊戲：</strong>背包安全帽騎士、墾丁燈塔公路龍門牌、夜雨「晨光茶行」霓虹與雙車頭燈光束極具質感。",
+        "<strong>取捨：</strong>場景高達 16.2 萬三角面，在內顯自動降為 70% 低解析度（1344×756）穩定鎖住 60 FPS。",
+      ],
+      playUrl: "codex/09_taiwan_ride/index.html",
+      demoUrl: "codex/09_taiwan_ride/index.html?demo=1",
+      readmeUrl: "codex/09_taiwan_ride/README.md",
+    },
+    antigravity: {
+      model: "Gemini 4 Neon High · 單代理",
+      time: "13m 10s",
+      revisions: "1 輪修正",
+      kpis: [
+        { val: "59.9 FPS", lbl: "原生 1920×1080 (高)" },
+        { val: "117.6s · A級", lbl: "0 碰撞 · 0 闖紅燈" },
+        { val: "13 分鐘", lbl: "全場最快完封" },
+      ],
+      notes: [
+        "<strong>唯一原生 1080p 高畫質滿幀：</strong>Instanced 城鎮與精簡幾何讓 Intel 內顯不降解析度直跑 59.9 FPS，雙擊 file:// 亦可開。",
+        "<strong>取捨：</strong>路口橫向支線柏油接縫略高於主幹道，且 24 台 AI 車集中於主環島線，支線未放橫向穿越車。",
+      ],
+      playUrl: "antigravity/09_taiwan_ride/index.html",
+      demoUrl: "antigravity/09_taiwan_ride/index.html?demo=1",
+      readmeUrl: "antigravity/09_taiwan_ride/README.md",
+    },
+    claude: {
+      model: "Claude Opus 5.5（高）",
+      time: "96m 18s",
+      revisions: "18 次修正",
+      kpis: [
+        { val: "52.0 FPS", lbl: "1497×842 (中畫質)" },
+        { val: "386.9s · B級", lbl: "3.8km · 加油 2 次" },
+        { val: "26+8 台車", lbl: "含支線橫向車流" },
+      ],
+      notes: [
+        "<strong>世界規模與細節最狂：</strong>44 經緯度點描繪 3.8km 台灣、大甲溪雙拱橋、阿里山行駛小火車，連支線都有橫向綠卡車通過！",
+        "<strong>取捨：</strong>連修 18 次耗時逾 1.5 小時（Context 達 81%），1080p 高畫質僅 45.9fps 故自動降中畫質跑 52fps。",
+      ],
+      playUrl: "claude/09_taiwan_ride/index.html",
+      demoUrl: "claude/09_taiwan_ride/index.html?demo=1",
+      readmeUrl: "claude/09_taiwan_ride/README.md",
+    },
+  },
+};
+
 const TASKS = [
   {
     id: 1,
@@ -477,8 +541,9 @@ const TASKS = [
 
 const state = {
   slideIndex: 0,
-  totalSlides: 6,
+  totalSlides: 7,
   activeTaskId: 1,
+  activeR3Scene: "shot_day.png",
   activeVariantByTask: {
     1: "svg",
     2: "boss",
@@ -490,8 +555,9 @@ const state = {
     8: "rep",
   },
   modalOpen: false,
-  modalMode: null, // 'image' | 'demo' | 'doc'
+  modalMode: null, // 'image' | 'demo' | 'r3' | 'doc'
   modalTask: null,
+  modalR3Mode: "demo", // 'demo' | 'play' | 'readme'
   modalAgentKey: "codex",
   modalGallery: [],
   modalGalleryIdx: 0,
@@ -645,6 +711,89 @@ function selectSlide(nextIndex) {
   window.scrollTo({ top: 0, behavior: "instant" });
 }
 
+function renderR3Stage() {
+  const grid = document.getElementById("r3-trio-grid");
+  if (!grid) return;
+
+  const sceneFile = state.activeR3Scene;
+  const sceneLabel = R3_RIDE.scenes[sceneFile] || sceneFile;
+
+  document.querySelectorAll("[data-r3-scene]").forEach((btn) => {
+    const active = btn.getAttribute("data-r3-scene") === sceneFile;
+    btn.style.background = active ? "var(--bg-ink)" : "";
+    btn.style.color = active ? "#fff" : "";
+    btn.style.borderColor = active ? "var(--bg-ink)" : "";
+  });
+
+  const order = ["codex", "antigravity", "claude"];
+  const galleryItems = order.map((agKey) => {
+    const ag = AGENTS[agKey];
+    return {
+      src: `${agKey}/09_taiwan_ride/${sceneFile}`,
+      caption: `${ag.label} — 09 騎遍福爾摩沙（${sceneLabel}）`,
+    };
+  });
+
+  grid.innerHTML = order
+    .map((agKey, idx) => {
+      const ag = AGENTS[agKey];
+      const data = R3_RIDE.agents[agKey];
+      const imgSrc = `${agKey}/09_taiwan_ride/${sceneFile}`;
+      return `
+        <div class="trio-col">
+          <div class="trio-col-head">
+            <span class="agent-pill ${ag.pillClass}">${ag.label}</span>
+            <span class="meta-mono">耗時 ${data.time} · ${data.revisions}</span>
+          </div>
+          <div class="r3-kpi-strip">
+            ${data.kpis
+              .map(
+                (k) =>
+                  `<div class="r3-kpi"><strong>${k.val}</strong><span>${k.lbl}</span></div>`
+              )
+              .join("")}
+          </div>
+          <div class="shot-frame" tabindex="0" role="button" aria-label="放大檢視 ${ag.label} 騎遍福爾摩沙 ${sceneLabel}" data-r3-zoom="${idx}">
+            <img src="${imgSrc}" alt="${ag.label} 騎遍福爾摩沙 ${sceneLabel}">
+            <span class="zoom-hint">點擊放大比對</span>
+          </div>
+          <ul class="feature-points">
+            ${data.notes.map((n) => `<li>${n}</li>`).join("")}
+          </ul>
+          <div class="arena-card-actions">
+            <button type="button" class="ghost-btn" data-r3-open="readme" data-r3-ag="${agKey}" style="padding:4px 8px;font-size:0.74rem;">📖 說明</button>
+            <div class="arena-btn-group">
+              <button type="button" class="ghost-btn" data-r3-open="play" data-r3-ag="${agKey}" style="padding:4px 9px;font-size:0.75rem;font-weight:700;">🎮 自己騎</button>
+              <button type="button" class="demo-btn" data-r3-open="demo" data-r3-ag="${agKey}">▶ 自動環島</button>
+            </div>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  grid.querySelectorAll("[data-r3-zoom]").forEach((el) => {
+    const openFn = () => {
+      openImageGallery(galleryItems, Number(el.getAttribute("data-r3-zoom")));
+    };
+    el.addEventListener("click", openFn);
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openFn();
+      }
+    });
+  });
+
+  grid.querySelectorAll("[data-r3-open]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const mode = btn.getAttribute("data-r3-open");
+      const agKey = btn.getAttribute("data-r3-ag");
+      openR3Modal(agKey, mode);
+    });
+  });
+}
+
 function renderArena() {
   const task = TASKS.find((t) => t.id === state.activeTaskId) || TASKS[0];
   const variantId = state.activeVariantByTask[task.id] || task.variants[0].id;
@@ -763,6 +912,18 @@ function resetModalExtraButton() {
   }
 }
 
+function mountInteractiveIframe(url, title, bodyEl) {
+  bodyEl.innerHTML = `<iframe src="${url}" title="${escapeHtml(title)}" allow="autoplay; fullscreen; gamepad"></iframe>`;
+  const iframe = bodyEl.querySelector("iframe");
+  if (iframe) {
+    iframe.addEventListener("load", () => {
+      try {
+        iframe.focus();
+      } catch (_) {}
+    });
+  }
+}
+
 function openImageGallery(items, startIndex = 0) {
   state.modalOpen = true;
   state.modalMode = "image";
@@ -839,6 +1000,84 @@ function openStandaloneMarkdownModal(url, title) {
   loadMarkdownIntoContainer(url, bodyEl);
 }
 
+function openR3Modal(agentKey, mode = "demo") {
+  state.modalOpen = true;
+  state.modalMode = "r3";
+  state.modalAgentKey = agentKey;
+  state.modalR3Mode = mode;
+  resetModalExtraButton();
+
+  const modal = document.getElementById("media-modal");
+  modal.hidden = false;
+  renderR3ModalContent();
+}
+
+function renderR3ModalContent() {
+  const agKey = state.modalAgentKey;
+  const ag = AGENTS[agKey];
+  const data = R3_RIDE.agents[agKey];
+  const mode = state.modalR3Mode;
+
+  const targetUrl =
+    mode === "play" ? data.playUrl : mode === "readme" ? data.readmeUrl : data.demoUrl;
+  const modeTitle =
+    mode === "play" ? "手動遊玩模式" : mode === "readme" ? "操作與架構說明" : "?demo=1 自動環島示範";
+
+  const titleEl = document.getElementById("modal-title");
+  const switcherEl = document.getElementById("modal-switcher");
+  const bodyEl = document.getElementById("modal-body");
+  const extLink = document.getElementById("modal-ext-link");
+
+  titleEl.textContent = `09 騎遍福爾摩沙（${modeTitle}）— ${ag.label}`;
+  extLink.href = targetUrl;
+  extLink.textContent = "新分頁全螢幕玩 ↗";
+
+  const agButtons = ["codex", "antigravity", "claude"]
+    .map((k) => {
+      const a = AGENTS[k];
+      const active = k === agKey;
+      return `<button type="button" class="ghost-btn" data-r3-modal-ag="${k}" style="${
+        active ? "background: var(--bg-ink); color: #fff; border-color: var(--bg-ink);" : ""
+      }">${a.label}</button>`;
+    })
+    .join("");
+
+  const modeButtons = [
+    ["demo", "▶ 自動環島"],
+    ["play", "🎮 自己騎"],
+    ["readme", "📖 說明"],
+  ]
+    .map(([m, lbl]) => {
+      const active = m === mode;
+      return `<button type="button" class="ghost-btn" data-r3-modal-mode="${m}" style="${
+        active ? "background: var(--brand-codex); color: #fff; border-color: var(--brand-codex);" : ""
+      }">${lbl}</button>`;
+    })
+    .join("");
+
+  switcherEl.innerHTML = `${agButtons}<span style="color:var(--border-strong)">|</span>${modeButtons}`;
+
+  switcherEl.querySelectorAll("[data-r3-modal-ag]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.modalAgentKey = btn.getAttribute("data-r3-modal-ag");
+      renderR3ModalContent();
+    });
+  });
+
+  switcherEl.querySelectorAll("[data-r3-modal-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.modalR3Mode = btn.getAttribute("data-r3-modal-mode");
+      renderR3ModalContent();
+    });
+  });
+
+  if (mode === "readme") {
+    loadMarkdownIntoContainer(targetUrl, bodyEl);
+  } else {
+    mountInteractiveIframe(targetUrl, `${ag.label} 騎遍福爾摩沙`, bodyEl);
+  }
+}
+
 function openTaskDemoModal(taskId, agentKey) {
   const task = TASKS.find((t) => t.id === taskId);
   if (!task) return;
@@ -903,7 +1142,7 @@ function renderDemoModalContent() {
   } else if (task.demoKind === "markdown") {
     loadMarkdownIntoContainer(targetUrl, bodyEl);
   } else {
-    bodyEl.innerHTML = `<iframe src="${targetUrl}" title="${ag.label} ${task.short}" allow="autoplay; fullscreen"></iframe>`;
+    mountInteractiveIframe(targetUrl, `${ag.label} ${task.short}`, bodyEl);
   }
 }
 
@@ -939,7 +1178,33 @@ document.addEventListener("DOMContentLoaded", () => {
     btn.addEventListener("click", () => {
       state.activeTaskId = Number(btn.getAttribute("data-jump-task"));
       renderArena();
-      selectSlide(4);
+      selectSlide(5);
+    });
+  });
+
+  // UI Round Switchers on Slides 2 & 3
+  document.querySelectorAll("[data-ui-round]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const mode = btn.getAttribute("data-ui-round");
+      const prefix = mode.startsWith("run-") ? "run-" : "done-";
+      document.querySelectorAll(`[data-ui-round^="${prefix}"]`).forEach((b) => {
+        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+      });
+      const r3El = document.getElementById(`ui-group-${prefix}r3`);
+      const r2El = document.getElementById(`ui-group-${prefix}r2`);
+      if (r3El && r2El) {
+        const showR3 = mode.endsWith("r3");
+        r3El.hidden = !showR3;
+        r2El.hidden = showR3;
+      }
+    });
+  });
+
+  // R3 Scene Switchers on Slide 5
+  document.querySelectorAll("[data-r3-scene]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.activeR3Scene = btn.getAttribute("data-r3-scene");
+      renderR3Stage();
     });
   });
 
@@ -1029,11 +1294,12 @@ document.addEventListener("DOMContentLoaded", () => {
       if (state.slideIndex > 0) selectSlide(state.slideIndex - 1);
     } else if (e.key === "f" || e.key === "F") {
       toggleFullscreen();
-    } else if (/^[1-6]$/.test(e.key)) {
+    } else if (/^[1-7]$/.test(e.key)) {
       selectSlide(Number(e.key) - 1);
     }
   });
 
+  renderR3Stage();
   renderArena();
   selectSlide(0);
 });

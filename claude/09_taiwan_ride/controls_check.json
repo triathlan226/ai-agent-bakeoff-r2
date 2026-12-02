@@ -1,0 +1,168 @@
+{
+  "after_3s_throttle": {
+    "state": "play",
+    "v": 12.14,
+    "lean": 0,
+    "hd": -1.087,
+    "lat": 3.76,
+    "s": 220.7,
+    "col": 0,
+    "red": 0,
+    "cam": 0,
+    "w": "clear",
+    "fuel": 99,
+    "time": 3.7
+  },
+  "turning_right": {
+    "state": "play",
+    "v": 8.59,
+    "lean": 0.732,
+    "hd": -2.3,
+    "lat": 5.89,
+    "s": 227.8,
+    "col": 0,
+    "red": 0,
+    "cam": 0,
+    "w": "clear",
+    "fuel": 98.7,
+    "time": 4.3
+  },
+  "turning_left": {
+    "state": "play",
+    "v": 8.76,
+    "lean": -0.729,
+    "hd": -1.482,
+    "lat": 17.2,
+    "s": 235.8,
+    "col": 0,
+    "red": 0,
+    "cam": 0,
+    "w": "clear",
+    "fuel": 98,
+    "time": 5.7
+  },
+  "after_brake": {
+    "state": "play",
+    "v": 0.05,
+    "lean": -0.0,
+    "hd": -1.23,
+    "lat": 22.09,
+    "s": 239.3,
+    "col": 0,
+    "red": 0,
+    "cam": 0,
+    "w": "clear",
+    "fuel": 97.9,
+    "time": 7.4
+  },
+  "first_person": 1,
+  "weather_after_R": "rain",
+  "pause": {
+    "state": "pause",
+    "time_advanced_while_paused": 0.0,
+    "pause_menu_visible": true
+  },
+  "after_resume": [
+    {
+      "state": "play",
+      "v": 0.93,
+      "lean": -0.0,
+      "hd": -1.23,
+      "lat": 22.17,
+      "s": 239.7,
+      "col": 0,
+      "red": 0,
+      "cam": 0,
+      "w": "clear",
+      "fuel": 97.9,
+      "time": 8.1
+    },
+    {
+      "state": "play",
+      "v": 1.78,
+      "lean": -0.0,
+      "hd": -1.23,
+      "lat": 22.5,
+      "s": 241.1,
+      "col": 0,
+      "red": 0,
+      "cam": 0,
+      "w": "clear",
+      "fuel": 97.8,
+      "time": 9.1
+    }
+  ],
+  "collisions_after_hitting_gate_pillar": 1,
+  "speed_after_hit": 0.05,
+  "bounce_log": [
+    {
+      "t": 14.1,
+      "what": "obj",
+      "s": 3767,
+      "lat": 8,
+      "vn": -0.05,
+      "car": null
+    },
+    {
+      "t": 14.1,
+      "what": "obj",
+      "s": 3767,
+      "lat": 8,
+      "vn": -0.05,
+      "car": null
+    },
+    {
+      "t": 14.1,
+      "what": "obj",
+      "s": 3767,
+      "lat": 8,
+      "vn": -0.05,
+      "car": null
+    },
+    {
+      "t": 14.1,
+      "what": "obj",
+      "s": 3767,
+      "lat": 8,
+      "vn": -0.05,
+      "car": null
+    },
+    {
+      "t": 14.1,
+      "what": "obj",
+      "s": 3767,
+      "lat": 8,
+      "vn": -0.05,
+      "car": null
+    }
+  ],
+  "pos_after": [
+    1.1747930126837787,
+    0.8499184533526432,
+    8.010143106081227,
+    3767.0641055352758
+  ],
+  "gamepad": {
+    "speed_before": 0.01,
+    "speed_after_RT_1_5s": 6.92,
+    "heading_change_with_stick_left": 0.473
+  },
+  "errors": [],
+  "touch": {
+    "buttons_visible": "flex",
+    "speed_after_gas": 6.86
+  },
+  "checks": {
+    "throttle_accelerates": true,
+    "right_turn_lowers_heading_and_leans_right": true,
+    "left_turn_leans_left": true,
+    "brake_stops": true,
+    "first_person_toggle": true,
+    "weather_toggle": true,
+    "pause_freezes_time": true,
+    "collision_counted": true,
+    "gamepad_throttle_and_steer": true,
+    "touch_buttons_work": true,
+    "no_page_errors": true
+  }
+}

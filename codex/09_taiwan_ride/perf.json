@@ -1,0 +1,66 @@
+{
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "average_fps": 60.01,
+  "minimum_fps": 60,
+  "minimum_instantaneous_fps": 56.5,
+  "one_second_fps": [
+    60,
+    60,
+    60,
+    60,
+    60,
+    60,
+    60,
+    60,
+    60,
+    60
+  ],
+  "seconds": 10.0149,
+  "frame_intervals": 601,
+  "quality": {
+    "index": 2,
+    "label": "低",
+    "scale": 0.7,
+    "renderWidth": 1344,
+    "renderHeight": 756,
+    "drawCalls": 103,
+    "triangles": 162378
+  },
+  "quality_history": [
+    {
+      "timeMs": 176,
+      "index": 0,
+      "label": "高",
+      "scale": 1,
+      "renderWidth": 1920,
+      "renderHeight": 1080,
+      "drawCalls": 104,
+      "triangles": 161518
+    },
+    {
+      "timeMs": 5176,
+      "index": 1,
+      "label": "中",
+      "scale": 0.85,
+      "renderWidth": 1632,
+      "renderHeight": 918,
+      "drawCalls": 101,
+      "triangles": 161512
+    },
+    {
+      "timeMs": 6642,
+      "index": 2,
+      "label": "低",
+      "scale": 0.7,
+      "renderWidth": 1344,
+      "renderHeight": 756,
+      "drawCalls": 100,
+      "triangles": 161510
+    }
+  ],
+  "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A721) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "method": "在 Chromium 以 1920×1080、DPR 1 的前景視窗實際跑自動示範，用 requestAnimationFrame 記錄連續 10 秒。平均以畫格間隔計算，最低值取十個完整的一秒區間。另外列出最慢單格換算的 FPS。"
+}

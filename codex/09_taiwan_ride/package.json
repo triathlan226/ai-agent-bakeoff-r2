@@ -1,0 +1,12 @@
+{
+  "name": "formosa-ride",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node sim-check.mjs"
+  },
+  "dependencies": { "three": "0.186.1" },
+  "devDependencies": { "rolldown": "1.2.14" }
+}

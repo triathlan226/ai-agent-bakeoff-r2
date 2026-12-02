@@ -1,0 +1,2273 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<link rel="icon" href="data:,">
+<title>騎遍福爾摩沙 — 3D 機車環島小遊戲</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #0b1622; color: #f8fafc;
+    font-family: "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+  }
+  #canvas-wrap { position: fixed; inset: 0; }
+  canvas { display: block; }
+
+  /* HUD Layer */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+
+  .panel {
+    background: rgba(10, 18, 30, 0.74);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 12px;
+    color: #f8fafc;
+  }
+
+  /* Top Left Mission & Status */
+  #hud-mission {
+    position: absolute; top: 14px; left: 16px;
+    padding: 12px 16px; min-width: 280px; max-width: 360px;
+  }
+  #mission-title { font-size: 13px; color: #94a3b8; margin-bottom: 3px; display: flex; justify-content: space-between; }
+  #mission-target { font-size: 18px; font-weight: 800; color: #fde047; margin-bottom: 6px; }
+  #mission-stats { display: flex; gap: 12px; font-size: 12px; color: #cbd5e1; flex-wrap: wrap; }
+  #mission-stats b { color: #fff; }
+  .badge-env {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    background: rgba(56, 189, 248, 0.18); color: #7dd3fc; font-size: 11px; font-weight: 700;
+  }
+
+  /* Top Right Controls & FPS */
+  #hud-top-right {
+    position: absolute; top: 14px; right: 16px;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+    pointer-events: auto;
+  }
+  #btn-bar { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .hbtn {
+    padding: 6px 11px; border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(15, 23, 42, 0.78); color: #f1f5f9;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .hbtn:hover { background: rgba(51, 65, 85, 0.92); }
+  .hbtn.active { background: #0284c7; border-color: #38bdf8; }
+  #fps-box {
+    padding: 6px 12px; font-size: 12px; font-variant-numeric: tabular-nums;
+    border-color: rgba(110, 231, 183, 0.35);
+  }
+  #fps-box b { color: #6ee7b7; font-size: 14px; }
+
+  /* Center Toast Banner */
+  #toast {
+    position: absolute; top: 84px; left: 50%; transform: translateX(-50%);
+    padding: 10px 24px; border-radius: 999px;
+    font-size: 18px; font-weight: 800; letter-spacing: 0.03em;
+    opacity: 0; transition: opacity 0.25s, transform 0.25s;
+    pointer-events: none; text-align: center;
+    background: rgba(15, 23, 42, 0.88); border: 2px solid #fde047; color: #fde047;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(4px); }
+  #toast.danger { border-color: #ef4444; color: #fecaca; background: rgba(127, 29, 29, 0.9); }
+  #toast.good { border-color: #34d399; color: #d1fae5; background: rgba(6, 78, 59, 0.9); }
+
+  /* Bottom Left Speedometer & Fuel */
+  #hud-dash {
+    position: absolute; bottom: 18px; left: 18px;
+    padding: 14px 18px; width: 252px;
+  }
+  .speed-row { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+  #speed-val { font-size: 40px; font-weight: 900; color: #38bdf8; line-height: 1; font-variant-numeric: tabular-nums; }
+  .speed-unit { font-size: 13px; color: #94a3b8; margin-left: 4px; }
+  #slip-tag {
+    font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px;
+    background: rgba(56, 189, 248, 0.25); color: #7dd3fc; display: none;
+  }
+  .fuel-lbl { display: flex; justify-content: space-between; font-size: 12px; color: #cbd5e1; margin-bottom: 4px; }
+  .fuel-track { width: 100%; height: 10px; border-radius: 999px; background: rgba(255,255,255,0.14); overflow: hidden; }
+  #fuel-bar { width: 100%; height: 100%; background: linear-gradient(90deg, #f59e0b, #22c55e); transition: width 0.1s; }
+  #fuel-bar.low { background: #ef4444; }
+  .dash-sub { margin-top: 8px; font-size: 11px; color: #94a3b8; display: flex; justify-content: space-between; }
+
+  /* Bottom Right Minimap */
+  #hud-minimap {
+    position: absolute; bottom: 18px; right: 18px;
+    padding: 8px; border-radius: 14px;
+  }
+  #minimap-canvas { display: block; border-radius: 8px; background: #0c2238; }
+  .map-legend {
+    margin-top: 5px; display: flex; justify-content: space-between; font-size: 10px; color: #94a3b8;
+  }
+
+  /* Touch Controls */
+  #touch-pad {
+    position: fixed; inset: 0; pointer-events: none; z-index: 12;
+    display: none; justify-content: space-between; align-items: flex-end;
+    padding: 0 212px 24px 290px;
+  }
+  #touch-pad.visible { display: flex; }
+  @media (max-width: 900px) {
+    #touch-pad { padding: 0 16px 20px 16px; }
+    #hud-dash { bottom: 100px; }
+    #hud-minimap { bottom: 100px; }
+  }
+  .tgroup { display: flex; gap: 12px; pointer-events: auto; }
+  .tbtn {
+    width: 62px; height: 62px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.36);
+    background: rgba(15, 23, 42, 0.62); color: #fff;
+    font-size: 18px; font-weight: 800; touch-action: none; cursor: pointer;
+  }
+  .tbtn.gas { background: rgba(16, 185, 129, 0.68); }
+  .tbtn.brk { background: rgba(239, 68, 68, 0.66); }
+  .tbtn.hrn { background: rgba(245, 158, 11, 0.68); font-size: 14px; }
+  .tbtn:active, .tbtn.on { transform: scale(0.92); filter: brightness(1.25); }
+
+  /* Fullscreen Overlays (Title / Pause / Result) */
+  .overlay {
+    position: fixed; inset: 0; z-index: 30;
+    background: rgba(6, 12, 22, 0.80); backdrop-filter: blur(8px);
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .overlay.show { display: flex; }
+  .modal {
+    width: min(580px, 95vw);
+    background: #131f30; border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 18px; padding: 28px 32px;
+    box-shadow: 0 24px 70px rgba(0,0,0,0.65);
+  }
+  .modal h1 { margin: 0 0 8px; font-size: 30px; color: #fde047; }
+  .modal h2 { margin: 0 0 12px; font-size: 24px; color: #fde047; }
+  .modal p { margin: 0 0 14px; font-size: 14px; color: #cbd5e1; line-height: 1.65; }
+  .ctrl-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px;
+    background: rgba(15, 23, 42, 0.6); border-radius: 12px; padding: 14px 16px;
+    font-size: 13px; color: #e2e8f0; margin-bottom: 18px;
+  }
+  .ctrl-grid b { color: #7dd3fc; }
+  .modal-btns { display: flex; gap: 12px; flex-wrap: wrap; }
+  .pbtn {
+    padding: 11px 22px; border-radius: 10px; border: none;
+    background: #0284c7; color: #fff; font-size: 15px; font-weight: 800; cursor: pointer;
+  }
+  .pbtn:hover { background: #0369a1; }
+  .pbtn.sec { background: #334155; }
+  .pbtn.sec:hover { background: #475569; }
+  .pbtn.gold { background: #d97706; }
+
+  .res-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+    margin: 16px 0 18px;
+  }
+  .res-cell {
+    background: rgba(15, 23, 42, 0.7); border-radius: 10px; padding: 12px 14px;
+  }
+  .res-cell .rk { font-size: 12px; color: #94a3b8; }
+  .res-cell .rv { font-size: 22px; font-weight: 900; color: #f8fafc; margin-top: 2px; }
+  .grade-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 68px; height: 68px; border-radius: 16px;
+    font-size: 40px; font-weight: 900; color: #0f172a; background: #fde047;
+    float: right; margin-top: -6px;
+  }
+  .best-note { font-size: 13px; color: #6ee7b7; margin-bottom: 16px; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"
+  }
+}
+</script>
+</head>
+<body>
+<div id="canvas-wrap"></div>
+
+<!-- HUD -->
+<div id="hud">
+  <div id="hud-mission" class="panel">
+    <div id="mission-title">
+      <span>環島任務進度 (<span id="cp-count">0</span>/5)</span>
+      <span class="badge-env" id="env-badge">白天 10:00｜晴天</span>
+    </div>
+    <div id="mission-target">下一站：台北 101</div>
+    <div id="mission-stats">
+      <span>距離：<b id="dist-next">0 m</b></span>
+      <span>時間：<b id="time-val">0.0 s</b></span>
+      <span>違規：<b id="red-val">0</b></span>
+      <span>碰撞：<b id="col-val">0</b></span>
+    </div>
+  </div>
+
+  <div id="hud-top-right">
+    <div id="btn-bar">
+      <button class="hbtn" id="btn-cam" title="切換視角 (C)">視角：第三人稱</button>
+      <button class="hbtn" id="btn-time" title="快轉日夜 (T)">日夜快轉 (T)</button>
+      <button class="hbtn" id="btn-weather" title="切換天氣 (G)">天氣：晴</button>
+      <button class="hbtn" id="btn-fps-toggle" title="顯示/隱藏 FPS (F)">FPS (F)</button>
+      <button class="hbtn" id="btn-touch">觸控鍵</button>
+      <button class="hbtn" id="btn-mute" title="音效開關 (M)">音效：開</button>
+      <button class="hbtn" id="btn-pause" title="暫停 (P)">暫停</button>
+    </div>
+    <div id="fps-box" class="panel">
+      FPS：<b id="fps-val">60.0</b> ｜ 畫質：<span id="qual-val">高 (100%)</span>
+    </div>
+  </div>
+
+  <div id="toast">提示訊息</div>
+
+  <div id="hud-dash" class="panel">
+    <div class="speed-row">
+      <div><span id="speed-val">0</span><span class="speed-unit">km/h</span></div>
+      <span id="slip-tag">路面濕滑</span>
+    </div>
+    <div class="fuel-lbl">
+      <span>油量</span><span id="fuel-txt">100%</span>
+    </div>
+    <div class="fuel-track"><div id="fuel-bar"></div></div>
+    <div class="dash-sub">
+      <span id="mode-tag">自由環島模式</span>
+      <span>H 喇叭｜C 視角</span>
+    </div>
+  </div>
+
+  <div id="hud-minimap" class="panel">
+    <canvas id="minimap-canvas" width="168" height="232"></canvas>
+    <div class="map-legend">
+      <span>● 玩家</span>
+      <span style="color:#fde047;">★ 目標</span>
+      <span style="color:#4ade80;">⛽ 加油</span>
+      <span style="color:#f87171;">● 號誌</span>
+    </div>
+  </div>
+</div>
+
+<!-- Mobile Touch Buttons -->
+<div id="touch-pad">
+  <div class="tgroup">
+    <button class="tbtn" id="tb-left">◀</button>
+    <button class="tbtn" id="tb-right">▶</button>
+  </div>
+  <div class="tgroup">
+    <button class="tbtn hrn" id="tb-horn">喇叭</button>
+    <button class="tbtn brk" id="tb-brake">煞車</button>
+    <button class="tbtn gas" id="tb-gas">油門</button>
+  </div>
+</div>
+
+<!-- Start Overlay -->
+<div id="ov-start" class="overlay show">
+  <div class="modal">
+    <h1>騎遍福爾摩沙</h1>
+    <p>騎上你的機車，沿著風格化迷你台灣島環島一圈！依序打卡 <b>台北 101 → 日月潭 → 阿里山 → 墾丁燈塔 → 太魯閣</b>，穿越跨海大橋與蘇花隧道，平安回到台北起點。注意紅綠燈、雙向車流、油量與天候變化！</p>
+    <div class="ctrl-grid">
+      <div><b>W / ↑</b>：加速前進</div>
+      <div><b>S / ↓</b>：煞車 / 倒車</div>
+      <div><b>A / D 或 ← / →</b>：左右轉向（壓車）</div>
+      <div><b>H</b>：按喇叭</div>
+      <div><b>C</b>：切換第三 / 第一人稱</div>
+      <div><b>T</b>：快轉日夜時間</div>
+      <div><b>G</b>：切換天氣（晴 / 雨 / 霧）</div>
+      <div><b>F / P / M</b>：FPS / 暫停 / 靜音</div>
+    </div>
+    <p id="start-best" class="best-note">尚未有完賽紀錄，等你締造第一筆環島佳績！</p>
+    <div class="modal-btns">
+      <button class="pbtn" id="btn-play">開始環島</button>
+      <button class="pbtn gold" id="btn-start-demo">觀看自動示範模式</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pause Overlay -->
+<div id="ov-pause" class="overlay">
+  <div class="modal">
+    <h2>遊戲暫停</h2>
+    <p>休息一下，欣賞福爾摩沙的海岸與中央山脈風光。</p>
+    <div class="modal-btns">
+      <button class="pbtn" id="btn-resume">繼續環島 (P)</button>
+      <button class="pbtn sec" id="btn-restart-pause">重新開始</button>
+    </div>
+  </div>
+</div>
+
+<!-- Result Overlay -->
+<div id="ov-result" class="overlay">
+  <div class="modal">
+    <div class="grade-badge" id="res-grade">S</div>
+    <h2 id="res-title">環島完成！</h2>
+    <p id="res-sub">恭喜你騎遍福爾摩沙，完成 5 大地標打卡並平安返抵台北！</p>
+    <div class="res-grid">
+      <div class="res-cell"><div class="rk">總耗時</div><div class="rv" id="res-time">0.0 s</div></div>
+      <div class="res-cell"><div class="rk">打卡進度</div><div class="rv" id="res-cps">5 / 5</div></div>
+      <div class="res-cell"><div class="rk">闖紅燈違規</div><div class="rv" id="res-red">0 次</div></div>
+      <div class="res-cell"><div class="rk">碰撞次數</div><div class="rv" id="res-col">0 次</div></div>
+    </div>
+    <div class="best-note" id="res-best">最佳紀錄已儲存至本機。</div>
+    <div style="font-size:12px; color:#94a3b8; margin-bottom:16px;" id="res-json-preview"></div>
+    <div class="modal-btns">
+      <button class="pbtn" id="btn-replay">再騎一圈</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+
+const params = new URLSearchParams(location.search);
+let DEMO_MODE = params.get('demo') === '1';
+
+// ==================== Procedural Canvas Textures ====================
+function makeRoadTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#343942';
+  g.fillRect(0, 0, 512, 512);
+  // Subtle asphalt grain
+  for (let i = 0; i < 3200; i++) {
+    const v = 42 + ((i * 73) % 28);
+    g.fillStyle = `rgb(${v},${v+2},${v+5})`;
+    g.fillRect((i * 197) % 512, (i * 313) % 512, 2, 2);
+  }
+  // White shoulder lines
+  g.fillStyle = '#f1f5f9';
+  g.fillRect(24, 0, 12, 512);
+  g.fillRect(476, 0, 12, 512);
+  // Double yellow centerline (Taiwan style)
+  g.fillStyle = '#facc15';
+  g.fillRect(246, 0, 7, 512);
+  g.fillRect(259, 0, 7, 512);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function makeBuildingWindowTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#263240';
+  g.fillRect(0, 0, 256, 256);
+  for (let r = 0; r < 6; r++) {
+    for (let col = 0; col < 4; col++) {
+      const lit = ((r * 7 + col * 11) % 3) !== 0;
+      g.fillStyle = lit ? '#fef08a' : '#1e293b';
+      g.fillRect(14 + col * 60, 14 + r * 40, 36, 24);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+function makeSignTexture(text, bg, fg = '#ffffff') {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, 256, 128);
+  g.strokeStyle = fg;
+  g.lineWidth = 6;
+  g.strokeRect(8, 8, 240, 112);
+  g.fillStyle = fg;
+  g.font = 'bold 46px "Microsoft JhengHei", sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(text, 128, 66);
+  return new THREE.CanvasTexture(c);
+}
+
+// ==================== Web Audio Synthesizer ====================
+const Sound = {
+  ctx: null,
+  muted: false,
+  engOsc: null,
+  engGain: null,
+  rainGain: null,
+  bgmTimer: null,
+  bgmStep: 0,
+  ready: false,
+  init() {
+    if (this.ready || this.muted) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      // Engine synth
+      this.engOsc = this.ctx.createOscillator();
+      const flt = this.ctx.createBiquadFilter();
+      this.engGain = this.ctx.createGain();
+      this.engOsc.type = 'sawtooth';
+      this.engOsc.frequency.value = 62;
+      flt.type = 'lowpass';
+      flt.frequency.value = 240;
+      this.engGain.gain.value = 0.0;
+      this.engOsc.connect(flt);
+      flt.connect(this.engGain);
+      this.engGain.connect(this.ctx.destination);
+      this.engOsc.start();
+
+      // Rain white noise synth
+      const bufSize = this.ctx.sampleRate * 2;
+      const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buf; noise.loop = true;
+      const rFlt = this.ctx.createBiquadFilter();
+      rFlt.type = 'bandpass'; rFlt.frequency.value = 1400; rFlt.Q.value = 0.7;
+      this.rainGain = this.ctx.createGain();
+      this.rainGain.gain.value = 0.0;
+      noise.connect(rFlt); rFlt.connect(this.rainGain); this.rainGain.connect(this.ctx.destination);
+      noise.start();
+
+      // Pentatonic Taiwan folk-inspired BGM
+      const notes = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 440.0, 392.0, 329.63, 293.66];
+      this.bgmTimer = setInterval(() => {
+        if (this.muted || !this.ctx || this.ctx.state !== 'running' || gameState.mode !== 'playing') return;
+        const f = notes[this.bgmStep % notes.length];
+        this.beep(f, 0.24, 'triangle', 0.018);
+        this.bgmStep++;
+      }, 420);
+      this.ready = true;
+    } catch (_) {}
+  },
+  resume() {
+    this.init();
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+  },
+  updateEngine(speedRatio, raining) {
+    if (!this.ready || !this.ctx || this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+    const active = !this.muted && gameState.mode === 'playing';
+    this.engOsc.frequency.setTargetAtTime(58 + speedRatio * 145, now, 0.06);
+    this.engGain.gain.setTargetAtTime(active ? (0.018 + speedRatio * 0.032) : 0.0, now, 0.08);
+    this.rainGain.gain.setTargetAtTime(active && raining ? 0.035 : 0.0, now, 0.25);
+  },
+  beep(freq, dur, type = 'sine', vol = 0.08, slide = 0) {
+    if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+    try {
+      const now = this.ctx.currentTime;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, now);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), now + dur);
+      g.gain.setValueAtTime(vol, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      o.connect(g); g.connect(this.ctx.destination);
+      o.start(now); o.stop(now + dur + 0.02);
+    } catch (_) {}
+  },
+  horn(pitchScale = 1.0) {
+    this.beep(415 * pitchScale, 0.16, 'sawtooth', 0.045);
+    this.beep(520 * pitchScale, 0.16, 'sawtooth', 0.035);
+  },
+  checkpoint() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => this.beep(f, 0.2, 'triangle', 0.07), i * 85));
+  },
+  refuel() {
+    [440, 587.33, 880].forEach((f, i) => setTimeout(() => this.beep(f, 0.14, 'sine', 0.06), i * 70));
+  },
+  violation() {
+    this.beep(310, 0.15, 'square', 0.07);
+    setTimeout(() => this.beep(230, 0.22, 'square', 0.07), 160);
+  },
+  crash() {
+    this.beep(140, 0.24, 'sawtooth', 0.09, -85);
+  },
+};
+
+// ==================== Taiwan Island Geometry & Ring Road ====================
+// Stylized Taiwan silhouette polygon (counter-clockwise: North -> West -> South -> East -> North)
+const COAST_PTS = [
+  [12, -322], [-34, -296], [-86, -230], [-110, -155], [-138, -68],
+  [-154, 28], [-140, 126], [-102, 214], [-44, 294], [8, 340],
+  [50, 282], [78, 184], [104, 86], [122, -12], [128, -116],
+  [118, -206], [102, -270], [60, -310]
+];
+
+function pointInPoly(x, z, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i][0], zi = poly[i][1];
+    const xj = poly[j][0], zj = poly[j][1];
+    const intersect = ((zi > z) !== (zj > z)) && (x < (xj - xi) * (z - zi) / (zj - zi + 1e-9) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function distToPoly(x, z, poly) {
+  let minD2 = Infinity;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const ax = poly[j][0], az = poly[j][1];
+    const bx = poly[i][0], bz = poly[i][1];
+    const abx = bx - ax, abz = bz - az;
+    const t = Math.max(0, Math.min(1, ((x - ax) * abx + (z - az) * abz) / (abx * abx + abz * abz + 1e-9)));
+    const dx = x - (ax + t * abx), dz = z - (az + t * abz);
+    const d2 = dx * dx + dz * dz;
+    if (d2 < minD2) minD2 = d2;
+  }
+  const d = Math.sqrt(minD2);
+  return pointInPoly(x, z, poly) ? d : -d;
+}
+
+// Ring road control points (counter-clockwise around Taiwan coast/foothills)
+const ROAD_CTRL = [
+  [12, -280],    // 0.00 Start/Finish Taipei North
+  [-28, -264],   // Taipei 101 area
+  [-68, -210],   // Taoyuan / Hsinchu
+  [-86, -138],   // Miaoli
+  [-108, -58],   // Taichung / Sun Moon Lake foothills
+  [-120, 26],    // Changhua / Chiayi / Alishan foothills
+  [-110, 116],   // Tainan (Bridge approaches)
+  [-82, 194],    // Kaohsiung
+  [-36, 266],    // Pingtung
+  [8, 304],      // Kenting Lighthouse (Southernmost)
+  [44, 248],     // Taitung South
+  [66, 158],     // Taitung City
+  [88, 66],      // East Coast
+  [100, -24],    // Hualien South
+  [102, -112],   // Taroko Gorge
+  [92, -196],    // Suhua Tunnel
+  [78, -252],    // Yilan
+  [46, -278],    // Keelung -> back to Taipei
+];
+
+const ROAD_WIDTH = 14.0;
+const LANE_OFFSET = 3.3; // Right-hand traffic (Taiwan): +3.3m along right normal for +s direction
+const BRIDGE_U0 = 0.405, BRIDGE_U1 = 0.465;
+const TUNNEL_U0 = 0.805, TUNNEL_U1 = 0.862;
+
+const roadCurve2D = new THREE.CatmullRomCurve3(
+  ROAD_CTRL.map(([x, z]) => new THREE.Vector3(x, 0, z)),
+  true, 'catmullrom', 0.45
+);
+const ROAD_LEN = roadCurve2D.getLength();
+const ROAD_SAMPLES = 640;
+const roadPts = [];
+
+function roadElevationAtU(u) {
+  let y = 2.6;
+  if (u > BRIDGE_U0 && u < BRIDGE_U1) {
+    const t = (u - BRIDGE_U0) / (BRIDGE_U1 - BRIDGE_U0);
+    y += Math.sin(t * Math.PI) * 9.0; // Rises smoothly to 11.6m over water
+  } else if (u >= TUNNEL_U0 && u <= TUNNEL_U1) {
+    y = 2.9;
+  }
+  return y;
+}
+
+for (let i = 0; i < ROAD_SAMPLES; i++) {
+  const u = i / ROAD_SAMPLES;
+  const p = roadCurve2D.getPointAt(u);
+  const tan = roadCurve2D.getTangentAt(u).normalize();
+  const right = new THREE.Vector3(-tan.z, 0, tan.x).normalize(); // +right in XZ (since y up: tan x up = (-tan.z, 0, tan.x)? Wait: (tx,0,tz) x (0,1,0) = (-tz, 0, tx)! Let's verify: tan=(0,0,-1) North -> (-(-1),0,0)=(1,0,0) East = RIGHT! Correct!)
+  const y = roadElevationAtU(u);
+  roadPts.push({ u, s: u * ROAD_LEN, pos: new THREE.Vector3(p.x, y, p.z), tan, right });
+}
+
+function sampleRoadByU(u) {
+  u = ((u % 1) + 1) % 1;
+  const f = u * ROAD_SAMPLES;
+  const i0 = Math.floor(f) % ROAD_SAMPLES;
+  const i1 = (i0 + 1) % ROAD_SAMPLES;
+  const t = f - Math.floor(f);
+  const a = roadPts[i0], b = roadPts[i1];
+  const pos = new THREE.Vector3().lerpVectors(a.pos, b.pos, t);
+  const tan = new THREE.Vector3().lerpVectors(a.tan, b.tan, t).normalize();
+  const right = new THREE.Vector3(-tan.z, 0, tan.x).normalize();
+  return { u, s: u * ROAD_LEN, pos, tan, right };
+}
+
+function nearestRoadInfo(x, z) {
+  let bestI = 0, bestD2 = Infinity;
+  for (let i = 0; i < ROAD_SAMPLES; i += 2) {
+    const p = roadPts[i].pos;
+    const d2 = (x - p.x) ** 2 + (z - p.z) ** 2;
+    if (d2 < bestD2) { bestD2 = d2; bestI = i; }
+  }
+  // Refine around bestI
+  let best = bestI;
+  for (let d = -2; d <= 2; d++) {
+    const idx = (bestI + d + ROAD_SAMPLES) % ROAD_SAMPLES;
+    const p = roadPts[idx].pos;
+    const d2 = (x - p.x) ** 2 + (z - p.z) ** 2;
+    if (d2 < bestD2) { bestD2 = d2; best = idx; }
+  }
+  const rp = roadPts[best];
+  const dx = x - rp.pos.x, dz = z - rp.pos.z;
+  const lateral = dx * rp.right.x + dz * rp.right.z;
+  return { idx: best, u: rp.u, s: rp.s, dist: Math.sqrt(bestD2), lateral, rp };
+}
+
+function getTerrainHeight(x, z) {
+  const sdf = distToPoly(x, z, COAST_PTS);
+  const rInfo = nearestRoadInfo(x, z);
+
+  // Under bridge waterway: carve water channel
+  if (rInfo.u > BRIDGE_U0 + 0.008 && rInfo.u < BRIDGE_U1 - 0.008 && rInfo.dist < 28) {
+    return -2.2;
+  }
+
+  let h;
+  if (sdf < 0) {
+    h = Math.max(-6, sdf * 0.22);
+  } else {
+    // Base gentle island rise + Central Mountain Range shifted slightly east
+    const coastFactor = Math.min(1.0, sdf / 28.0);
+    const mtnSpine = Math.exp(-((x - 18) * (x - 18)) / (2 * 52 * 52)) * Math.exp(-((z + 10) * (z + 10)) / (2 * 190 * 190));
+    const yushan = Math.exp(-((x - 8) * (x - 8) + (z - 35) * (z - 35)) / (2 * 36 * 36)) * 28;
+    const xueshan = Math.exp(-((x - 22) * (x - 22) + (z + 150) * (z + 150)) / (2 * 38 * 38)) * 24;
+    const ridges = (Math.sin(x * 0.055) * Math.cos(z * 0.042) * 0.5 + 0.5) * 14 + Math.sin(x * 0.11 + z * 0.08) * 4;
+    h = 1.6 + coastFactor * (2.0 + mtnSpine * 42 + yushan + xueshan + ridges * coastFactor);
+  }
+
+  // Tunnel ridge mound: rise over tunnel edges, keep roadbed flat inside
+  if (rInfo.u >= TUNNEL_U0 && rInfo.u <= TUNNEL_U1) {
+    if (rInfo.dist < 9.2) return rInfo.rp.pos.y - 0.18;
+    if (rInfo.dist < 24) {
+      const side = (rInfo.dist - 9.2) / 14.8;
+      return rInfo.rp.pos.y + Math.sin(side * Math.PI * 0.5) * 16;
+    }
+  }
+
+  // Flatten terrain smoothly along the road corridor (kept well below asphalt ribbon)
+  if (rInfo.dist < 17.0) {
+    const t = Math.max(0, Math.min(1, (rInfo.dist - 9.0) / 8.0));
+    const smooth = t * t * (3 - 2 * t);
+    return (rInfo.rp.pos.y - 0.38) * (1 - smooth) + h * smooth;
+  }
+  return h;
+}
+
+// ==================== Three.js Scene Setup ====================
+const wrap = document.getElementById('canvas-wrap');
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+wrap.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x7cc4f5);
+scene.fog = new THREE.FogExp2(0x9bd3f7, 0.0018);
+
+const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.25, 1100);
+
+// Lights
+const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x3b5240, 0.85);
+scene.add(hemiLight);
+
+const sunLight = new THREE.DirectionalLight(0xfff4d6, 2.0);
+sunLight.position.set(120, 180, 80);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(1024, 1024);
+sunLight.shadow.camera.near = 10;
+sunLight.shadow.camera.far = 420;
+const SCAM = 85;
+sunLight.shadow.camera.left = -SCAM; sunLight.shadow.camera.right = SCAM;
+sunLight.shadow.camera.top = SCAM; sunLight.shadow.camera.bottom = -SCAM;
+sunLight.shadow.bias = -0.0005;
+scene.add(sunLight);
+scene.add(sunLight.target);
+
+// Night stars dome
+const starGeo = new THREE.BufferGeometry();
+const starPos = new Float32Array(400 * 3);
+for (let i = 0; i < 400; i++) {
+  const th = Math.random() * Math.PI * 2;
+  const ph = Math.random() * Math.PI * 0.42 + 0.08;
+  const rad = 750;
+  starPos[i*3] = Math.cos(th) * Math.cos(ph) * rad;
+  starPos[i*3+1] = Math.sin(ph) * rad;
+  starPos[i*3+2] = Math.sin(th) * Math.cos(ph) * rad;
+}
+starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 2.6, transparent: true, opacity: 0.0, fog: false });
+scene.add(new THREE.Points(starGeo, starMat));
+
+// ==================== Build Ocean & Taiwan Island Mesh ====================
+const oceanGeo = new THREE.PlaneGeometry(2400, 2400);
+oceanGeo.rotateX(-Math.PI / 2);
+const oceanMat = new THREE.MeshStandardMaterial({ color: 0x0e6ba8, roughness: 0.28, metalness: 0.15 });
+const ocean = new THREE.Mesh(oceanGeo, oceanMat);
+ocean.position.y = 0.0;
+ocean.receiveShadow = true;
+scene.add(ocean);
+
+// Island terrain mesh
+const tGeo = new THREE.PlaneGeometry(420, 780, 96, 150);
+tGeo.rotateX(-Math.PI / 2);
+const tPos = tGeo.attributes.position;
+const tCol = new Float32Array(tPos.count * 3);
+for (let i = 0; i < tPos.count; i++) {
+  const x = tPos.getX(i);
+  const z = tPos.getZ(i);
+  const y = getTerrainHeight(x, z);
+  tPos.setY(i, y);
+  let c;
+  if (y < 0.7) c = new THREE.Color(0xdcc796); // sandy beach
+  else if (y < 10) c = new THREE.Color(0x5ea352); // coastal plain
+  else if (y < 28) c = new THREE.Color(0x3a7a42); // mountain forest
+  else if (y < 46) c = new THREE.Color(0x2a5c39); // high mountain
+  else c = new THREE.Color(0x6b7280); // rocky alpine peaks
+  tCol[i*3] = c.r; tCol[i*3+1] = c.g; tCol[i*3+2] = c.b;
+}
+tGeo.setAttribute('color', new THREE.BufferAttribute(tCol, 3));
+tGeo.computeVertexNormals();
+const terrain = new THREE.Mesh(tGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0.0 }));
+terrain.receiveShadow = true;
+scene.add(terrain);
+
+// ==================== Build Ring Road Ribbon, Bridge & Tunnel ====================
+const roadVerts = [], roadUvs = [], roadIdx = [];
+for (let i = 0; i <= ROAD_SAMPLES; i++) {
+  const rp = roadPts[i % ROAD_SAMPLES];
+  const hw = ROAD_WIDTH * 0.5;
+  const pL = rp.pos.clone().addScaledVector(rp.right, -hw);
+  const pR = rp.pos.clone().addScaledVector(rp.right, hw);
+  roadVerts.push(pL.x, pL.y + 0.12, pL.z, pR.x, pR.y + 0.12, pR.z);
+  const vCoord = (i / ROAD_SAMPLES) * (ROAD_LEN / 16.0);
+  roadUvs.push(0, vCoord, 1, vCoord);
+  if (i < ROAD_SAMPLES) {
+    const b = i * 2;
+    // Counter-clockwise winding viewed from +Y so normals point UP (+Y)!
+    roadIdx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+  }
+}
+const roadGeo = new THREE.BufferGeometry();
+roadGeo.setAttribute('position', new THREE.Float32BufferAttribute(roadVerts, 3));
+roadGeo.setAttribute('uv', new THREE.Float32BufferAttribute(roadUvs, 2));
+roadGeo.setIndex(roadIdx);
+roadGeo.computeVertexNormals();
+const roadMat = new THREE.MeshStandardMaterial({ map: makeRoadTexture(), roughness: 0.85, metalness: 0.05, side: THREE.DoubleSide });
+const roadMesh = new THREE.Mesh(roadGeo, roadMat);
+roadMesh.receiveShadow = true;
+scene.add(roadMesh);
+
+// Bridge Structure (Red Arch Bridge over water channel)
+const bridgeMatRed = new THREE.MeshStandardMaterial({ color: 0xc92a2a, roughness: 0.45, metalness: 0.35 });
+const concreteMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.8 });
+const bridgeGroup = new THREE.Group();
+const bSteps = 22;
+for (let k = 0; k <= bSteps; k++) {
+  const t = k / bSteps;
+  const u = BRIDGE_U0 + t * (BRIDGE_U1 - BRIDGE_U0);
+  const rp = sampleRoadByU(u);
+  const archH = Math.sin(t * Math.PI) * 12.5;
+  // Side railings & arch cables
+  for (const sgn of [-1, 1]) {
+    const edge = rp.pos.clone().addScaledVector(rp.right, sgn * (ROAD_WIDTH * 0.5 + 0.35));
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.3, 0.45), bridgeMatRed);
+    post.position.set(edge.x, edge.y + 0.65, edge.z);
+    bridgeGroup.add(post);
+    if (k > 1 && k < bSteps - 1) {
+      const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, archH, 6), concreteMat);
+      cable.position.set(edge.x, edge.y + archH * 0.5, edge.z);
+      bridgeGroup.add(cable);
+      const archSeg = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.8, 5.2), bridgeMatRed);
+      archSeg.position.set(edge.x, edge.y + archH, edge.z);
+      archSeg.rotation.y = Math.atan2(rp.tan.x, rp.tan.z);
+      bridgeGroup.add(archSeg);
+    }
+  }
+  // Bridge piers into water every 4 steps
+  if (k % 4 === 2) {
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(ROAD_WIDTH + 1.2, rp.pos.y + 4, 2.2), concreteMat);
+    pier.position.set(rp.pos.x, (rp.pos.y - 4) * 0.5, rp.pos.z);
+    pier.rotation.y = Math.atan2(rp.tan.x, rp.tan.z);
+    bridgeGroup.add(pier);
+  }
+}
+scene.add(bridgeGroup);
+
+// Tunnel Structure (Suhua Mountain Tunnel with warm interior wall lights)
+const tunnelGroup = new THREE.Group();
+const tunnelWallMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9, side: THREE.DoubleSide });
+const tunnelShellMat = new THREE.MeshStandardMaterial({ color: 0x2f5a38, roughness: 0.95 });
+const tunnelLightMat = new THREE.MeshBasicMaterial({ color: 0xfdba74 });
+const tSteps = 26;
+for (let k = 0; k < tSteps; k++) {
+  const u = TUNNEL_U0 + (k + 0.5) / tSteps * (TUNNEL_U1 - TUNNEL_U0);
+  const rp = sampleRoadByU(u);
+  const segLen = (TUNNEL_U1 - TUNNEL_U0) * ROAD_LEN / tSteps + 0.6;
+  const g = new THREE.Group();
+  g.position.copy(rp.pos);
+  g.rotation.y = Math.atan2(rp.tan.x, rp.tan.z);
+
+  const arch = new THREE.Mesh(
+    new THREE.CylinderGeometry(8.2, 8.2, segLen, 14, 1, true, 0, Math.PI),
+    tunnelWallMat
+  );
+  arch.rotation.z = Math.PI / 2;
+  arch.rotation.y = Math.PI / 2;
+  arch.position.y = 0.6;
+  g.add(arch);
+
+  // Outer green mountain cover over tunnel
+  const hill = new THREE.Mesh(new THREE.CylinderGeometry(10.8, 13.5, segLen + 0.4, 10, 1, true, 0, Math.PI), tunnelShellMat);
+  hill.rotation.z = Math.PI / 2;
+  hill.rotation.y = Math.PI / 2;
+  hill.position.y = 0.4;
+  g.add(hill);
+
+  if (k % 2 === 0) {
+    for (const sgn of [-1, 1]) {
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, 1.4), tunnelLightMat);
+      lamp.position.set(sgn * 7.2, 5.2, 0);
+      g.add(lamp);
+    }
+  }
+  tunnelGroup.add(g);
+}
+// Tunnel entrance signboard
+{
+  const rpEntry = sampleRoadByU(TUNNEL_U0);
+  const portal = new THREE.Mesh(new THREE.BoxGeometry(10, 2.2, 0.5), new THREE.MeshBasicMaterial({ map: makeSignTexture('蘇花山海隧道', '#1e3a5f', '#fde047') }));
+  portal.position.set(rpEntry.pos.x, rpEntry.pos.y + 8.6, rpEntry.pos.z);
+  portal.rotation.y = Math.atan2(rpEntry.tan.x, rpEntry.tan.z);
+  tunnelGroup.add(portal);
+}
+scene.add(tunnelGroup);
+
+// ==================== 5 Landmarks + Start/Finish Gate ====================
+const nightEmissiveMats = [];
+let lighthouseBeam = null;
+
+function buildStartGate() {
+  const rp = sampleRoadByU(0.0);
+  const g = new THREE.Group();
+  g.position.copy(rp.pos);
+  g.rotation.y = Math.atan2(rp.tan.x, rp.tan.z);
+  const pilMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.4 });
+  for (const sgn of [-1, 1]) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(0.9, 9.5, 0.9), pilMat);
+    p.position.set(sgn * 8.2, 4.75, 0);
+    g.add(p);
+  }
+  const banner = new THREE.Mesh(
+    new THREE.BoxGeometry(17.4, 2.4, 0.8),
+    new THREE.MeshBasicMaterial({ map: makeSignTexture('台北起終點｜騎遍福爾摩沙', '#0f172a', '#fde047') })
+  );
+  banner.position.set(0, 9.2, 0);
+  g.add(banner);
+  scene.add(g);
+}
+buildStartGate();
+
+const LANDMARKS = [
+  { id: 0, name: '台北 101', u: 0.055, side: -1, offset: 24, color: 0x38bdf8 },
+  { id: 1, name: '日月潭', u: 0.255, side: -1, offset: 28, color: 0x10b981 },
+  { id: 2, name: '阿里山', u: 0.365, side: -1, offset: 24, color: 0xef4444 },
+  { id: 3, name: '墾丁燈塔', u: 0.555, side: 1, offset: 20, color: 0xfacc15 },
+  { id: 4, name: '太魯閣', u: 0.768, side: -1, offset: 22, color: 0xf97316 },
+];
+
+const checkpointRings = [];
+
+function buildLandmarks() {
+  LANDMARKS.forEach((lm) => {
+    const rp = sampleRoadByU(lm.u);
+    lm.roadPos = rp.pos.clone();
+    const pos = rp.pos.clone().addScaledVector(rp.right, lm.side * lm.offset);
+    pos.y = Math.max(2.4, getTerrainHeight(pos.x, pos.z));
+    lm.worldPos = pos;
+
+    // Glowing checkpoint beacon on road shoulder
+    const ringMat = new THREE.MeshBasicMaterial({ color: lm.color, transparent: true, opacity: 0.65, side: THREE.DoubleSide });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(4.5, 6.2, 24), ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(rp.pos.x, rp.pos.y + 0.18, rp.pos.z);
+    scene.add(ring);
+
+    const beamMat = new THREE.MeshBasicMaterial({ color: lm.color, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false });
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 5.2, 34, 16, 1, true), beamMat);
+    beam.position.set(rp.pos.x, rp.pos.y + 17, rp.pos.z);
+    scene.add(beam);
+
+    // Road-side landmark sign
+    const sgnMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(6.2, 2.2, 0.3),
+      new THREE.MeshBasicMaterial({ map: makeSignTexture(lm.name, '#0f172a', '#fde047') })
+    );
+    const sPos = rp.pos.clone().addScaledVector(rp.right, lm.side * 9.5);
+    sgnMesh.position.set(sPos.x, rp.pos.y + 5.5, sPos.z);
+    sgnMesh.lookAt(rp.pos.x, rp.pos.y + 5.5, rp.pos.z);
+    scene.add(sgnMesh);
+    checkpointRings.push({ ring, beam, ringMat, beamMat });
+
+    const g = new THREE.Group();
+    g.position.copy(pos);
+
+    if (lm.id === 0) {
+      // Taipei 101: 8 iconic stacked inverted-frustum bamboo tiers + spire
+      const glassMat = new THREE.MeshStandardMaterial({ color: 0x2dd4bf, roughness: 0.25, metalness: 0.6, emissive: 0x0f766e, emissiveIntensity: 0.18 });
+      nightEmissiveMats.push(glassMat);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(14, 10, 14), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 }));
+      base.position.y = 5; g.add(base);
+      for (let t = 0; t < 8; t++) {
+        const wTop = 10.6 - t * 0.22;
+        const wBot = 9.0 - t * 0.22;
+        const tier = new THREE.Mesh(new THREE.CylinderGeometry(wTop * 0.68, wBot * 0.68, 5.2, 4), glassMat);
+        tier.rotation.y = Math.PI / 4;
+        tier.position.y = 12.6 + t * 5.2;
+        tier.castShadow = true;
+        g.add(tier);
+      }
+      const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 1.8, 16, 8), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.8 }));
+      spire.position.y = 62; g.add(spire);
+      const tipGlow = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 8), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+      tipGlow.position.y = 70; g.add(tipGlow);
+    } else if (lm.id === 1) {
+      // Sun Moon Lake: Jade lake + Lalu Island + red lakeside pavilion
+      const lake = new THREE.Mesh(new THREE.CylinderGeometry(22, 22, 0.5, 24), new THREE.MeshStandardMaterial({ color: 0x0d9488, roughness: 0.15, metalness: 0.2 }));
+      lake.position.y = 0.6; g.add(lake);
+      const island = new THREE.Mesh(new THREE.ConeGeometry(6, 4.5, 10), new THREE.MeshStandardMaterial({ color: 0x2f7d46, roughness: 0.9 }));
+      island.position.set(2, 2.8, -2); g.add(island);
+      // Red traditional pavilion
+      const pavBase = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.5, 1.2, 6), concreteMat);
+      pavBase.position.set(-14, 1.2, 8); g.add(pavBase);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(5.5, 3.2, 6), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.5 }));
+      roof.position.set(-14, 6.2, 8); g.add(roof);
+      for (let k = 0; k < 6; k++) {
+        const ang = k * Math.PI / 3;
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 3.6, 6), new THREE.MeshStandardMaterial({ color: 0xb91c1c }));
+        col.position.set(-14 + Math.cos(ang)*3.2, 3.4, 8 + Math.sin(ang)*3.2);
+        g.add(col);
+      }
+    } else if (lm.id === 2) {
+      // Alishan: Giant Sacred Cypress Trees + Red Forest Train
+      const barkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.95 });
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.85 });
+      [[0, 0, 26], [-10, 6, 22], [9, -7, 24]].forEach(([tx, tz, th]) => {
+        const trk = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 2.3, th, 8), barkMat);
+        trk.position.set(tx, th * 0.5, tz); g.add(trk);
+        const crn = new THREE.Mesh(new THREE.ConeGeometry(6.5, 11, 8), leafMat);
+        crn.position.set(tx, th + 2, tz); g.add(crn);
+      });
+      // Iconic Red Alishan Forest Train
+      const trainRed = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35 });
+      const trainYel = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 });
+      const loco = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.4, 8.5), trainRed);
+      loco.position.set(4, 2.2, 10); g.add(loco);
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.6, 8.6), trainYel);
+      stripe.position.set(4, 2.0, 10); g.add(stripe);
+      const car = new THREE.Mesh(new THREE.BoxGeometry(3.1, 3.1, 7.5), trainRed);
+      car.position.set(4, 2.0, 19); g.add(car);
+    } else if (lm.id === 3) {
+      // Kenting (Eluanbi) Lighthouse: White tower, black lantern top, rotating light beam
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
+      const blackMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 });
+      const tower = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 4.2, 22, 16), whiteMat);
+      tower.position.y = 11; tower.castShadow = true; g.add(tower);
+      const gallery = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.6, 1.0, 16), whiteMat);
+      gallery.position.y = 22.3; g.add(gallery);
+      const lantern = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 3.2, 12), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+      lantern.position.y = 24.4; g.add(lantern);
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(2.4, 12, 8, 0, Math.PI*2, 0, Math.PI/2), blackMat);
+      dome.position.y = 26.0; g.add(dome);
+      const wall = new THREE.Mesh(new THREE.CylinderGeometry(9.5, 9.5, 2.0, 16, 1, true), whiteMat);
+      wall.position.y = 1.0; g.add(wall);
+      // Rotating dual light cone
+      lighthouseBeam = new THREE.Group();
+      lighthouseBeam.position.y = 24.4;
+      const coneMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.25, depthWrite: false, side: THREE.DoubleSide });
+      const c1 = new THREE.Mesh(new THREE.ConeGeometry(7, 52, 12, 1, true), coneMat);
+      c1.rotation.z = Math.PI / 2; c1.position.x = 26; lighthouseBeam.add(c1);
+      const c2 = new THREE.Mesh(new THREE.ConeGeometry(7, 52, 12, 1, true), coneMat);
+      c2.rotation.z = -Math.PI / 2; c2.position.x = -26; lighthouseBeam.add(c2);
+      g.add(lighthouseBeam);
+    } else if (lm.id === 4) {
+      // Taroko Gorge: Red/Gold Paifang Archway + Tall Marble Cliffs
+      const cliffMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 });
+      const cliff1 = new THREE.Mesh(new THREE.BoxGeometry(16, 44, 14), cliffMat);
+      cliff1.position.set(-14, 22, 0); g.add(cliff1);
+      const cliff2 = new THREE.Mesh(new THREE.BoxGeometry(16, 38, 14), cliffMat);
+      cliff2.position.set(14, 19, -8); g.add(cliff2);
+      const redMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.45 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.35, metalness: 0.3 });
+      for (const px of [-5.2, -1.8, 1.8, 5.2]) {
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 9.5, 8), redMat);
+        p.position.set(px, 4.75, 4); g.add(p);
+      }
+      const roofMain = new THREE.Mesh(new THREE.BoxGeometry(13.8, 1.3, 2.8), goldMat);
+      roofMain.position.set(0, 10.0, 4); g.add(roofMain);
+      const roofTop = new THREE.Mesh(new THREE.BoxGeometry(7.2, 1.2, 2.2), goldMat);
+      roofTop.position.set(0, 11.4, 4); g.add(roofTop);
+      const plaque = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.4, 0.35), new THREE.MeshBasicMaterial({ map: makeSignTexture('東西橫貫公路', '#991b1b', '#fef08a') }));
+      plaque.position.set(0, 8.2, 4.6); g.add(plaque);
+    }
+    scene.add(g);
+  });
+}
+buildLandmarks();
+
+// ==================== 3 Gas Stations ====================
+const GAS_STATIONS = [
+  { u: 0.21, side: 1, name: '西部濱海加油站' },
+  { u: 0.50, side: -1, name: '屏鵝公路加油站' },
+  { u: 0.885, side: 1, name: '蘭陽海岸加油站' },
+];
+GAS_STATIONS.forEach(gs => {
+  const rp = sampleRoadByU(gs.u);
+  gs.pos = rp.pos.clone().addScaledVector(rp.right, gs.side * 10.5);
+  const g = new THREE.Group();
+  g.position.copy(gs.pos);
+  g.rotation.y = Math.atan2(rp.tan.x, rp.tan.z);
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(8, 1.1, 13), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 }));
+  canopy.position.y = 5.4; g.add(canopy);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.4, 13.2), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+  stripe.position.y = 5.0; g.add(stripe);
+  for (const dz of [-4.2, 4.2]) {
+    const col = new THREE.Mesh(new THREE.BoxGeometry(0.7, 5.2, 0.7), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+    col.position.set(0, 2.6, dz); g.add(col);
+  }
+  const pump = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.0, 1.6), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
+  pump.position.set(0, 1.0, 0); g.add(pump);
+  // Green refuel pad extending to road edge
+  const pad = new THREE.Mesh(
+    new THREE.PlaneGeometry(5.5, 11),
+    new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.35 })
+  );
+  pad.rotation.x = -Math.PI / 2;
+  pad.position.set(-gs.side * 4.5, 0.14, 0);
+  g.add(pad);
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.8, 7.2), new THREE.MeshBasicMaterial({ map: makeSignTexture('福爾摩沙加油站', '#0369a1', '#ffffff') }));
+  sign.position.set(-gs.side * 4.1, 5.4, 0);
+  g.add(sign);
+  scene.add(g);
+});
+
+// ==================== 4 Signalized Intersections ====================
+const INTERSECTIONS = [
+  { u: 0.14, name: '新竹市區路口', phaseOffset: 0.0 },
+  { u: 0.32, name: '彰化嘉義路口', phaseOffset: 5.5 },
+  { u: 0.65, name: '台東濱海路口', phaseOffset: 10.5 },
+  { u: 0.92, name: '宜蘭頭城路口', phaseOffset: 14.0 },
+];
+const CYCLE_GREEN = 9.0, CYCLE_YELLOW = 2.0, CYCLE_RED = 6.5;
+const CYCLE_TOTAL = CYCLE_GREEN + CYCLE_YELLOW + CYCLE_RED;
+
+function getSignalState(inter, timeSec) {
+  const t = ((timeSec + inter.phaseOffset) % CYCLE_TOTAL + CYCLE_TOTAL) % CYCLE_TOTAL;
+  if (t < CYCLE_GREEN) return 'green';
+  if (t < CYCLE_GREEN + CYCLE_YELLOW) return 'yellow';
+  return 'red';
+}
+
+INTERSECTIONS.forEach(inter => {
+  const rp = sampleRoadByU(inter.u);
+  inter.s = rp.s;
+  inter.pos = rp.pos.clone();
+  inter.rp = rp;
+  inter.lastRedTrigger = -10;
+
+  const g = new THREE.Group();
+  g.position.copy(rp.pos);
+  g.rotation.y = Math.atan2(rp.tan.x, rp.tan.z);
+
+  // Crossroad strip + crosswalk stripes (slightly above road ribbon y+0.12)
+  const cross = new THREE.Mesh(new THREE.PlaneGeometry(34, 10.5), new THREE.MeshStandardMaterial({ color: 0x343942, roughness: 0.88 }));
+  cross.rotation.x = -Math.PI / 2; cross.position.y = 0.15; g.add(cross);
+  const stripeMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+  for (const dz of [-6.2, 6.2]) {
+    for (let x = -5.5; x <= 5.5; x += 2.2) {
+      const z = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.8), stripeMat);
+      z.rotation.x = -Math.PI / 2; z.position.set(x, 0.18, dz); g.add(z);
+    }
+  }
+  // Overhead Traffic Signal Gantries (both directions)
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.5, roughness: 0.5 });
+  const boxMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 });
+  inter.bulbs = { red: [], yellow: [], green: [] };
+  for (const sgn of [-1, 1]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 6.8, 8), poleMat);
+    post.position.set(sgn * 7.8, 3.4, -sgn * 5.2); g.add(post);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 8.2, 8), poleMat);
+    arm.rotation.z = Math.PI / 2;
+    arm.position.set(sgn * 3.8, 6.5, -sgn * 5.2); g.add(arm);
+
+    const housing = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.95, 0.6), boxMat);
+    housing.position.set(sgn * 2.8, 6.45, -sgn * 5.2); g.add(housing);
+
+    const cols = [['red', -0.8, 0xef4444], ['yellow', 0, 0xfacc15], ['green', 0.8, 0x22c55e]];
+    cols.forEach(([cname, dx, hex]) => {
+      const m = new THREE.MeshBasicMaterial({ color: hex });
+      const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8), m);
+      b1.position.set(sgn * 2.8 + dx, 6.45, -sgn * 5.2 + 0.32);
+      const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8), m);
+      b2.position.set(sgn * 2.8 + dx, 6.45, -sgn * 5.2 - 0.32);
+      g.add(b1, b2);
+      inter.bulbs[cname].push(m);
+    });
+  }
+  scene.add(g);
+});
+
+// ==================== Instanced Town Buildings, Trees, Streetlamps & Signs ====================
+const staticObstacles = []; // { x, z, r } for collision with buildings/lamps
+
+function buildRoadsideDetails() {
+  const dummy = new THREE.Object3D();
+
+  // 1. Streetlamps along ring road (skip bridge/tunnel)
+  const lampPts = [];
+  for (let i = 0; i < ROAD_SAMPLES; i += 10) {
+    const rp = roadPts[i];
+    if ((rp.u > BRIDGE_U0 - 0.01 && rp.u < BRIDGE_U1 + 0.01) || (rp.u > TUNNEL_U0 - 0.01 && rp.u < TUNNEL_U1 + 0.01)) continue;
+    const sgn = (i % 20 === 0) ? 1 : -1;
+    const p = rp.pos.clone().addScaledVector(rp.right, sgn * 8.2);
+    lampPts.push({ p, yaw: Math.atan2(rp.tan.x, rp.tan.z) + (sgn > 0 ? 0 : Math.PI) });
+  }
+  const poleIM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.1, 0.14, 7.2, 6), new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.6 }), lampPts.length);
+  const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfff3c4 });
+  const bulbIM = new THREE.InstancedMesh(new THREE.SphereGeometry(0.36, 8, 8), bulbMat, lampPts.length);
+  // Soft additive glow disc for night lamps (looks warm and realistic instead of hard spheres)
+  const glowCanvas = document.createElement('canvas');
+  glowCanvas.width = 64; glowCanvas.height = 64;
+  const gg = glowCanvas.getContext('2d');
+  const grd = gg.createRadialGradient(32, 32, 2, 32, 32, 31);
+  grd.addColorStop(0, 'rgba(255, 238, 170, 0.95)');
+  grd.addColorStop(0.35, 'rgba(253, 224, 120, 0.35)');
+  grd.addColorStop(1, 'rgba(253, 224, 120, 0.0)');
+  gg.fillStyle = grd; gg.fillRect(0, 0, 64, 64);
+  const glowTex = new THREE.CanvasTexture(glowCanvas);
+  const haloMat = new THREE.SpriteMaterial({ map: glowTex, color: 0xffe89e, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false });
+  lampPts.forEach((lp, idx) => {
+    dummy.position.set(lp.p.x, lp.p.y + 3.6, lp.p.z);
+    dummy.rotation.set(0, lp.yaw, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+    poleIM.setMatrixAt(idx, dummy.matrix);
+    dummy.position.set(lp.p.x, lp.p.y + 7.2, lp.p.z); dummy.updateMatrix();
+    bulbIM.setMatrixAt(idx, dummy.matrix);
+    const sp = new THREE.Sprite(haloMat);
+    sp.position.set(lp.p.x, lp.p.y + 7.2, lp.p.z);
+    sp.scale.set(5.2, 5.2, 1);
+    scene.add(sp);
+  });
+  scene.add(poleIM, bulbIM);
+  scene.userData.lampHaloMat = haloMat;
+
+  // 2. Town Buildings (Instanced)
+  const bldList = [];
+  const winTex = makeBuildingWindowTexture();
+  const bldMat = new THREE.MeshStandardMaterial({
+    map: winTex, roughness: 0.75, metalness: 0.1,
+    emissiveMap: winTex, emissive: new THREE.Color(0xffe082), emissiveIntensity: 0.0
+  });
+  nightEmissiveMats.push(bldMat);
+
+  for (let i = 0; i < ROAD_SAMPLES; i += 7) {
+    const rp = roadPts[i];
+    if ((rp.u > BRIDGE_U0 - 0.02 && rp.u < BRIDGE_U1 + 0.02) || (rp.u > TUNNEL_U0 - 0.02 && rp.u < TUNNEL_U1 + 0.02)) continue;
+    // Skip near landmarks, intersections, gas stations
+    if (LANDMARKS.some(l => Math.abs(l.u - rp.u) < 0.025)) continue;
+    if (INTERSECTIONS.some(it => Math.abs(it.u - rp.u) < 0.018)) continue;
+    if (GAS_STATIONS.some(g => Math.abs(g.u - rp.u) < 0.018)) continue;
+
+    // West coast & town hubs denser
+    const isTown = (rp.u < 0.39 || rp.u > 0.89 || (rp.u > 0.61 && rp.u < 0.70));
+    if (!isTown && (i % 14 !== 0)) continue;
+
+    const sgn = ((i * 7) % 3 === 0) ? 1 : -1;
+    const distOff = 15.5 + ((i * 13) % 9);
+    const p = rp.pos.clone().addScaledVector(rp.right, sgn * distOff);
+    if (distToPoly(p.x, p.z, COAST_PTS) < 6) continue;
+    const h = 7 + ((i * 17) % 14);
+    const w = 6 + ((i * 5) % 5);
+    const d = 6 + ((i * 11) % 5);
+    const y = getTerrainHeight(p.x, p.z);
+    if (y < 1.2) continue;
+    bldList.push({ x: p.x, y, z: p.z, w, h, d, yaw: Math.atan2(rp.tan.x, rp.tan.z), col: new THREE.Color().setHSL(0.08 + ((i * 23) % 10) * 0.04, 0.25, 0.72) });
+    staticObstacles.push({ x: p.x, z: p.z, r: Math.max(w, d) * 0.55 });
+  }
+  const bldIM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), bldMat, bldList.length);
+  bldIM.castShadow = true; bldIM.receiveShadow = true;
+  bldList.forEach((b, idx) => {
+    dummy.position.set(b.x, b.y + b.h * 0.5 - 0.5, b.z);
+    dummy.rotation.set(0, b.yaw, 0);
+    dummy.scale.set(b.w, b.h, b.d);
+    dummy.updateMatrix();
+    bldIM.setMatrixAt(idx, dummy.matrix);
+    bldIM.setColorAt(idx, b.col);
+  });
+  scene.add(bldIM);
+
+  // 3. Roadside & Mountain Trees (260 Instanced Trees = 2 draw calls!)
+  const trees = [];
+  for (let i = 0; i < 280; i++) {
+    const x = -155 + ((i * 97.3) % 290);
+    const z = -315 + ((i * 173.7) % 645);
+    if (distToPoly(x, z, COAST_PTS) < 8) continue;
+    const r = nearestRoadInfo(x, z);
+    if (r.dist < 11.5) continue;
+    const y = getTerrainHeight(x, z);
+    if (y < 1.5 || y > 44) continue;
+    const sc = 0.8 + ((i * 31) % 10) * 0.1;
+    trees.push({ x, y, z, sc });
+  }
+  const trkIM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.32, 0.48, 3.2, 6), new THREE.MeshStandardMaterial({ color: 0x6d4c3d, roughness: 0.95 }), trees.length);
+  const crnIM = new THREE.InstancedMesh(new THREE.ConeGeometry(2.3, 5.4, 7), new THREE.MeshStandardMaterial({ color: 0x2f7d46, roughness: 0.85 }), trees.length);
+  trees.forEach((t, idx) => {
+    dummy.position.set(t.x, t.y + 1.5 * t.sc, t.z);
+    dummy.rotation.set(0, idx, 0); dummy.scale.setScalar(t.sc); dummy.updateMatrix();
+    trkIM.setMatrixAt(idx, dummy.matrix);
+    dummy.position.set(t.x, t.y + 4.8 * t.sc, t.z); dummy.updateMatrix();
+    crnIM.setMatrixAt(idx, dummy.matrix);
+  });
+  scene.add(trkIM, crnIM);
+
+  // 4. Taiwanese Roadside Shop Signboards (with ground support posts)
+  const signLabels = [['台灣茶飲', '#15803d'], ['夜市小吃', '#b91c1c'], ['海岸咖啡', '#1d4ed8'], ['機車行', '#d97706']];
+  const signPostMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5, roughness: 0.5 });
+  signLabels.forEach(([txt, col], si) => {
+    const mat = new THREE.MeshBasicMaterial({ map: makeSignTexture(txt, col, '#ffffff') });
+    for (let k = 0; k < 5; k++) {
+      const u = (0.08 + si * 0.22 + k * 0.045) % 0.96;
+      if ((u > BRIDGE_U0 - 0.02 && u < BRIDGE_U1 + 0.02) || (u > TUNNEL_U0 - 0.02 && u < TUNNEL_U1 + 0.02)) continue;
+      const rp = sampleRoadByU(u);
+      const sgn = k % 2 === 0 ? 1 : -1;
+      const p = rp.pos.clone().addScaledVector(rp.right, sgn * 10.6);
+      const gy = Math.min(rp.pos.y, getTerrainHeight(p.x, p.z));
+      const postH = (rp.pos.y + 4.0) - gy;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, Math.max(1, postH), 6), signPostMat);
+      post.position.set(p.x, gy + postH * 0.5, p.z);
+      scene.add(post);
+      const board = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.5, 0.22), mat);
+      board.position.set(p.x, rp.pos.y + 4.2, p.z);
+      board.rotation.y = Math.atan2(rp.tan.x, rp.tan.z) + Math.PI / 2;
+      scene.add(board);
+    }
+  });
+}
+buildRoadsideDetails();
+
+// ==================== Player Motorcycle Model ====================
+const bikeRoot = new THREE.Group();
+const bikeLeanGroup = new THREE.Group();
+bikeRoot.add(bikeLeanGroup);
+
+const bikePaint = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.28, metalness: 0.35 });
+const bikeDark = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+const bikeChrome = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 });
+const bikeTire = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9 });
+const headlightMat = new THREE.MeshBasicMaterial({ color: 0xfffbeb });
+const taillightMat = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
+
+// Wheels (+Z is forward in bike local space)
+const frontWheel = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.11, 10, 18), bikeTire);
+frontWheel.rotation.y = Math.PI / 2; frontWheel.position.set(0, 0.42, 0.92);
+const rearWheel = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.12, 10, 18), bikeTire);
+rearWheel.rotation.y = Math.PI / 2; rearWheel.position.set(0, 0.42, -0.82);
+bikeLeanGroup.add(frontWheel, rearWheel);
+
+// Chassis & Fairing
+const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.56, 1.65), bikePaint);
+chassis.position.set(0, 0.72, -0.05); chassis.castShadow = true; bikeLeanGroup.add(chassis);
+const frontShield = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.88, 0.32), bikePaint);
+frontShield.position.set(0, 1.0, 0.72); frontShield.rotation.x = -0.22; bikeLeanGroup.add(frontShield);
+const seat = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.18, 0.88), bikeDark);
+seat.position.set(0, 1.06, -0.32); bikeLeanGroup.add(seat);
+const handlebar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.86, 8), bikeChrome);
+handlebar.rotation.z = Math.PI / 2; handlebar.position.set(0, 1.42, 0.58); bikeLeanGroup.add(handlebar);
+const windshield = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.36, 0.05), new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.45 }));
+windshield.position.set(0, 1.62, 0.68); windshield.rotation.x = -0.35; bikeLeanGroup.add(windshield);
+
+// Headlight, Taillight & Night Beam Cone
+const hl = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), headlightMat);
+hl.position.set(0, 1.18, 0.90); bikeLeanGroup.add(hl);
+const tl = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.14, 0.08), taillightMat);
+tl.position.set(0, 0.96, -0.92); bikeLeanGroup.add(tl);
+
+const bikeBeamMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+const bikeBeam = new THREE.Mesh(new THREE.ConeGeometry(2.6, 18, 12, 1, true), bikeBeamMat);
+bikeBeam.rotation.x = -Math.PI / 2; bikeBeam.position.set(0, 0.95, 9.8);
+bikeLeanGroup.add(bikeBeam);
+
+const playerSpot = new THREE.PointLight(0xfff3c4, 0.0, 32, 1.5);
+playerSpot.position.set(0, 1.8, 3.8);
+bikeLeanGroup.add(playerSpot);
+
+// Rider (Helmet + Jacket)
+const riderGroup = new THREE.Group();
+const torso = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.62, 0.34), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.7 }));
+torso.position.set(0, 1.44, -0.18); torso.rotation.x = 0.2; riderGroup.add(torso);
+const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.25 }));
+helmet.position.set(0, 1.92, -0.10); riderGroup.add(helmet);
+const visor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.16), bikeDark);
+visor.position.set(0, 1.92, 0.08); riderGroup.add(visor);
+bikeLeanGroup.add(riderGroup);
+scene.add(bikeRoot);
+
+// ==================== 24 Bidirectional AI Vehicles ====================
+const AI_COUNT = 24;
+const aiVehicles = [];
+const aiHeadlightMats = [];
+
+function createAICarMesh(kind, colorHex) {
+  const g = new THREE.Group();
+  const paint = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.4, metalness: 0.25 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+  const hlM = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
+  aiHeadlightMats.push(hlM);
+
+  let len = 4.2, wid = 1.9, h = 1.45;
+  if (kind === 'bus') { len = 7.4; wid = 2.2; h = 2.6; }
+  else if (kind === 'van') { len = 4.8; wid = 2.0; h = 2.0; }
+  else if (kind === 'scooter') { len = 1.9; wid = 0.75; h = 1.3; }
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(wid, h * 0.58, len), paint);
+  body.position.y = h * 0.35 + 0.3; body.castShadow = true; g.add(body);
+  if (kind !== 'scooter') {
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.86, h * 0.45, len * 0.55), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.3 }));
+    cab.position.set(0, h * 0.78 + 0.2, -len * 0.05); g.add(cab);
+  }
+  const hlL = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.1), hlM);
+  hlL.position.set(-wid * 0.32, 0.75, len * 0.5 + 0.02);
+  const hlR = hlL.clone(); hlR.position.x = wid * 0.32;
+  const tlL = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.1), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+  tlL.position.set(-wid * 0.32, 0.75, -len * 0.5 - 0.02);
+  const tlR = tlL.clone(); tlR.position.x = wid * 0.32;
+  g.add(hlL, hlR, tlL, tlR);
+  return { mesh: g, len, wid };
+}
+
+const aiColors = [0xf8fafc, 0x3b82f6, 0xf59e0b, 0x10b981, 0x64748b, 0x8b5cf6, 0xec4899, 0x06b6d4];
+const aiKinds = ['sedan', 'sedan', 'van', 'scooter', 'bus', 'sedan'];
+
+for (let i = 0; i < AI_COUNT; i++) {
+  const dir = (i % 2 === 0) ? 1 : -1; // 12 forward (+s), 12 oncoming (-s)
+  const slot = Math.floor(i / 2);
+  const sInit = ((slot / (AI_COUNT / 2)) * ROAD_LEN + (dir === 1 ? 55 : 22)) % ROAD_LEN;
+  const kind = aiKinds[i % aiKinds.length];
+  const { mesh, len, wid } = createAICarMesh(kind, aiColors[i % aiColors.length]);
+  scene.add(mesh);
+  aiVehicles.push({
+    id: i, dir, s: sInit,
+    speed: 10 + (i % 4) * 1.8,
+    maxSpeed: 12.5 + (i % 4) * 1.8,
+    latOffset: 0, targetLat: 0,
+    len, wid, mesh,
+    hornCooldown: 0,
+    pos: new THREE.Vector3(),
+  });
+}
+
+// ==================== Rain Particle System ====================
+const RAIN_COUNT = 360;
+const rainGeo = new THREE.BufferGeometry();
+const rainPos = new Float32Array(RAIN_COUNT * 6);
+for (let i = 0; i < RAIN_COUNT; i++) {
+  const rx = (Math.random() - 0.5) * 70;
+  const ry = Math.random() * 28;
+  const rz = (Math.random() - 0.5) * 70;
+  rainPos[i*6] = rx; rainPos[i*6+1] = ry; rainPos[i*6+2] = rz;
+  rainPos[i*6+3] = rx - 0.25; rainPos[i*6+4] = ry - 1.5; rainPos[i*6+5] = rz;
+}
+rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rainMat = new THREE.LineBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.65 });
+const rainLines = new THREE.LineSegments(rainGeo, rainMat);
+rainLines.visible = false;
+scene.add(rainLines);
+
+// ==================== Game State & Physics ====================
+const STORAGE_KEY = 'formosa_ride_best_v1';
+function loadBest() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (_) { return null; }
+}
+function saveBest(rec) {
+  const cur = loadBest();
+  const better = !cur || rec.seconds < cur.seconds;
+  if (better) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(rec)); } catch (_) {}
+  }
+  return loadBest() || rec;
+}
+
+const gameState = {
+  mode: DEMO_MODE ? 'playing' : 'start', // start | playing | paused | finished
+  elapsed: 0,
+  nextCp: 0,
+  checkpointsDone: 0,
+  collisions: 0,
+  redLights: 0,
+  timeOfDay: 10.5, // 0..24 hours (10:30 AM start)
+  timeFast: false,
+  weather: 'sunny', // sunny | rain | fog
+  weatherTimer: 48,
+  camMode: 'third', // third | first
+  showFps: true,
+  qualityIdx: 0, // 0=高(1.0), 1=中(0.8), 2=低(0.65)
+};
+
+const player = {
+  pos: new THREE.Vector3(),
+  vel: new THREE.Vector3(),
+  heading: 0,
+  speed: 0,
+  lean: 0,
+  fuel: 100,
+  lastRoadU: 0,
+  crashCooldown: 0,
+  refuelCooldown: 0,
+  roadU: 0,
+};
+
+const controls = { throttle: 0, brake: 0, steer: 0, horn: false };
+const keys = new Set();
+
+function resetPlayer() {
+  const startRp = sampleRoadByU(0.0);
+  player.pos.copy(startRp.pos).addScaledVector(startRp.right, LANE_OFFSET);
+  player.vel.set(0, 0, 0);
+  player.heading = Math.atan2(startRp.tan.x, startRp.tan.z);
+  player.speed = 0;
+  player.lean = 0;
+  player.fuel = 100;
+  player.roadU = 0;
+  player.lastRoadU = 0;
+  player.crashCooldown = 0;
+  player.refuelCooldown = 0;
+
+  gameState.elapsed = 0;
+  gameState.nextCp = 0;
+  gameState.checkpointsDone = 0;
+  gameState.collisions = 0;
+  gameState.redLights = 0;
+  window.__result = undefined;
+  updateCheckpointVisuals();
+}
+
+function updateCheckpointVisuals() {
+  checkpointRings.forEach((cr, idx) => {
+    if (idx < gameState.checkpointsDone) {
+      cr.ringMat.color.setHex(0x4ade80);
+      cr.beamMat.opacity = 0.04;
+    } else if (idx === gameState.nextCp) {
+      cr.ringMat.color.setHex(0xfde047);
+      cr.beamMat.opacity = 0.28;
+    } else {
+      cr.ringMat.color.setHex(LANDMARKS[idx].color);
+      cr.beamMat.opacity = 0.12;
+    }
+  });
+}
+
+// ==================== Toast Notifications ====================
+let toastTimer = 0;
+const toastEl = document.getElementById('toast');
+function showToast(msg, cls = '', sec = 2.4) {
+  toastEl.textContent = msg;
+  toastEl.className = 'show ' + cls;
+  toastTimer = sec;
+}
+
+// ==================== Quality & Resize Manager ====================
+const QUALITY_LEVELS = [
+  { name: '高 (100%)', scale: 1.0, shadow: true },
+  { name: '中 (80%)', scale: 0.80, shadow: true },
+  { name: '低 (65%)', scale: 0.65, shadow: false },
+];
+
+function applyQuality(idx) {
+  gameState.qualityIdx = Math.max(0, Math.min(QUALITY_LEVELS.length - 1, idx));
+  const q = QUALITY_LEVELS[gameState.qualityIdx];
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5) * q.scale);
+  renderer.setSize(window.innerWidth, window.innerHeight, true);
+  renderer.shadowMap.enabled = q.shadow;
+  sunLight.castShadow = q.shadow;
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  document.getElementById('qual-val').textContent = q.name;
+}
+window.addEventListener('resize', () => applyQuality(gameState.qualityIdx));
+applyQuality(0);
+
+// ==================== Input Handlers (Keyboard, Gamepad, Touch) ====================
+window.addEventListener('keydown', (e) => {
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+  keys.add(e.code);
+  Sound.resume();
+  if (e.code === 'KeyH') { Sound.horn(1.0); showToast('叭叭！', '', 0.8); }
+  if (e.code === 'KeyC') toggleCam();
+  if (e.code === 'KeyT') { gameState.timeFast = !gameState.timeFast; document.getElementById('btn-time').classList.toggle('active', gameState.timeFast); }
+  if (e.code === 'KeyG') cycleWeather();
+  if (e.code === 'KeyF') toggleFps();
+  if (e.code === 'KeyM') toggleMute();
+  if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+});
+window.addEventListener('keyup', (e) => keys.delete(e.code));
+
+const touchState = { left: false, right: false, gas: false, brake: false };
+function bindTouchBtn(id, key) {
+  const el = document.getElementById(id);
+  const dn = (e) => { e.preventDefault(); Sound.resume(); el.classList.add('on'); if (key === 'horn') Sound.horn(); else touchState[key] = true; };
+  const up = (e) => { e.preventDefault(); el.classList.remove('on'); if (key !== 'horn') touchState[key] = false; };
+  el.addEventListener('pointerdown', dn);
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+  el.addEventListener('pointerleave', up);
+}
+bindTouchBtn('tb-left', 'left');
+bindTouchBtn('tb-right', 'right');
+bindTouchBtn('tb-gas', 'gas');
+bindTouchBtn('tb-brake', 'brake');
+bindTouchBtn('tb-horn', 'horn');
+
+if (window.matchMedia('(pointer: coarse)').matches && window.innerWidth <= 960) {
+  document.getElementById('touch-pad').classList.add('visible');
+}
+
+function toggleCam() {
+  gameState.camMode = gameState.camMode === 'third' ? 'first' : 'third';
+  document.getElementById('btn-cam').textContent = gameState.camMode === 'third' ? '視角：第三人稱' : '視角：第一人稱';
+}
+function cycleWeather() {
+  const order = ['sunny', 'rain', 'fog'];
+  gameState.weather = order[(order.indexOf(gameState.weather) + 1) % 3];
+  gameState.weatherTimer = 60;
+  updateWeatherBtn();
+}
+function updateWeatherBtn() {
+  const map = { sunny: '天氣：晴', rain: '天氣：雨', fog: '天氣：霧' };
+  document.getElementById('btn-weather').textContent = map[gameState.weather];
+}
+function toggleFps() {
+  gameState.showFps = !gameState.showFps;
+  document.getElementById('fps-box').style.display = gameState.showFps ? 'block' : 'none';
+}
+function toggleMute() {
+  Sound.muted = !Sound.muted;
+  document.getElementById('btn-mute').textContent = Sound.muted ? '音效：關' : '音效：開';
+}
+function togglePause() {
+  if (gameState.mode === 'playing') {
+    gameState.mode = 'paused';
+    document.getElementById('ov-pause').classList.add('show');
+  } else if (gameState.mode === 'paused') {
+    gameState.mode = 'playing';
+    document.getElementById('ov-pause').classList.remove('show');
+  }
+}
+
+document.getElementById('btn-cam').onclick = toggleCam;
+document.getElementById('btn-time').onclick = () => { gameState.timeFast = !gameState.timeFast; document.getElementById('btn-time').classList.toggle('active', gameState.timeFast); };
+document.getElementById('btn-weather').onclick = cycleWeather;
+document.getElementById('btn-fps-toggle').onclick = toggleFps;
+document.getElementById('btn-touch').onclick = () => document.getElementById('touch-pad').classList.toggle('visible');
+document.getElementById('btn-mute').onclick = toggleMute;
+document.getElementById('btn-pause').onclick = togglePause;
+document.getElementById('btn-resume').onclick = togglePause;
+
+function startPlay(isDemo) {
+  DEMO_MODE = isDemo;
+  document.getElementById('mode-tag').textContent = DEMO_MODE ? '自動示範模式 (?demo=1)' : '自由環島模式';
+  document.getElementById('ov-start').classList.remove('show');
+  document.getElementById('ov-pause').classList.remove('show');
+  document.getElementById('ov-result').classList.remove('show');
+  resetPlayer();
+  gameState.mode = 'playing';
+  Sound.resume();
+}
+document.getElementById('btn-play').onclick = () => startPlay(false);
+document.getElementById('btn-start-demo').onclick = () => startPlay(true);
+document.getElementById('btn-restart-pause').onclick = () => startPlay(DEMO_MODE);
+document.getElementById('btn-replay').onclick = () => startPlay(false);
+
+function pollHumanInput() {
+  let thr = (keys.has('KeyW') || keys.has('ArrowUp') || touchState.gas) ? 1 : 0;
+  let brk = (keys.has('KeyS') || keys.has('ArrowDown') || touchState.brake) ? 1 : 0;
+  let str = 0;
+  if (keys.has('KeyA') || keys.has('ArrowLeft') || touchState.left) str += 1;
+  if (keys.has('KeyD') || keys.has('ArrowRight') || touchState.right) str -= 1;
+
+  // Gamepad API
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const gp of pads) {
+    if (!gp) continue;
+    const ax = gp.axes[0] || 0;
+    if (Math.abs(ax) > 0.15) str = -ax;
+    if ((gp.buttons[7] && gp.buttons[7].value > 0.1) || (gp.buttons[0] && gp.buttons[0].pressed)) thr = Math.max(thr, gp.buttons[7]?.value || 1);
+    if ((gp.buttons[6] && gp.buttons[6].value > 0.1) || (gp.buttons[1] && gp.buttons[1].pressed)) brk = Math.max(brk, gp.buttons[6]?.value || 1);
+  }
+  controls.throttle = thr;
+  controls.brake = brk;
+  controls.steer = Math.max(-1, Math.min(1, str));
+}
+
+// ==================== Demo Autopilot (Strictly Uses Same Controls & Physics) ====================
+function updateDemoAutopilot() {
+  const rInfo = nearestRoadInfo(player.pos.x, player.pos.z);
+  let targetLat = LANE_OFFSET;
+
+  // If fuel < 48% and approaching a gas station, steer toward its refuel pad
+  for (const gs of GAS_STATIONS) {
+    const ds = ((gs.u * ROAD_LEN - rInfo.s) + ROAD_LEN) % ROAD_LEN;
+    if (player.fuel < 52 && ds < 40) {
+      targetLat = gs.side * 5.2;
+      break;
+    }
+  }
+
+  // Lookahead point along ring road
+  const lookAheadM = 16 + Math.min(14, player.speed * 0.45);
+  const targetU = (rInfo.s + lookAheadM) / ROAD_LEN;
+  const targetRp = sampleRoadByU(targetU);
+  const aimPt = targetRp.pos.clone().addScaledVector(targetRp.right, targetLat);
+
+  // Pure pursuit steering
+  const dx = aimPt.x - player.pos.x;
+  const dz = aimPt.z - player.pos.z;
+  const desiredHeading = Math.atan2(dx, dz);
+  let err = desiredHeading - player.heading;
+  while (err > Math.PI) err -= Math.PI * 2;
+  while (err < -Math.PI) err += Math.PI * 2;
+
+  controls.steer = Math.max(-1, Math.min(1, err * 2.4));
+
+  // Target speed based on curvature, red lights, and traffic ahead
+  let desiredSpeed = 27.5 - Math.min(11, Math.abs(err) * 18);
+  if (gameState.weather === 'rain') desiredSpeed *= 0.85;
+
+  // Obey Red / Yellow traffic lights ahead
+  for (const inter of INTERSECTIONS) {
+    const ds = ((inter.s - rInfo.s) + ROAD_LEN) % ROAD_LEN;
+    const sig = getSignalState(inter, gameState.elapsed);
+    if (sig !== 'green' && ds > 3.5 && ds < 30) {
+      desiredSpeed = Math.min(desiredSpeed, Math.max(0, (ds - 7.5) * 1.1));
+    }
+  }
+
+  // Keep safe distance from AI vehicles ahead in our lane
+  for (const ai of aiVehicles) {
+    const dist = ai.pos.distanceTo(player.pos);
+    if (dist < 26) {
+      // Check if in front of us
+      const fx = Math.sin(player.heading), fz = Math.cos(player.heading);
+      const vx = ai.pos.x - player.pos.x, vz = ai.pos.z - player.pos.z;
+      const fwd = vx * fx + vz * fz;
+      const lat = Math.abs(vx * (-fz) + vz * fx);
+      if (fwd > 0 && fwd < 24 && lat < 3.4) {
+        desiredSpeed = Math.min(desiredSpeed, Math.max(0, (fwd - 8.0) * 1.2));
+        // Slight lane weave away from car
+        if (fwd < 15) controls.steer = Math.max(-1, Math.min(1, controls.steer + (ai.dir > 0 ? 0.35 : -0.35)));
+      }
+    }
+  }
+
+  if (player.speed < desiredSpeed - 0.8) {
+    controls.throttle = 1.0;
+    controls.brake = 0.0;
+  } else if (player.speed > desiredSpeed + 1.5) {
+    controls.throttle = 0.0;
+    controls.brake = Math.min(1.0, (player.speed - desiredSpeed) * 0.14);
+  } else {
+    controls.throttle = 0.25;
+    controls.brake = 0.0;
+  }
+}
+
+// ==================== Simulation Step ====================
+function stepSimulation(dt) {
+  if (gameState.mode !== 'playing') return;
+
+  gameState.elapsed += dt;
+
+  // Day/Night cycle
+  const timeRate = gameState.timeFast ? 1.8 : 0.085; // hours per sec
+  gameState.timeOfDay = (gameState.timeOfDay + dt * timeRate) % 24;
+
+  // Periodic mild weather variation (unless user recently switched)
+  gameState.weatherTimer -= dt;
+  if (gameState.weatherTimer <= 0 && !DEMO_MODE) {
+    const ws = ['sunny', 'sunny', 'rain', 'fog'];
+    gameState.weather = ws[Math.floor(Math.random() * ws.length)];
+    gameState.weatherTimer = 45;
+    updateWeatherBtn();
+  }
+
+  // Update traffic signals visuals
+  INTERSECTIONS.forEach(inter => {
+    const st = getSignalState(inter, gameState.elapsed);
+    inter.bulbs.red.forEach(m => m.color.setHex(st === 'red' ? 0xff2a2a : 0x3a0f0f));
+    inter.bulbs.yellow.forEach(m => m.color.setHex(st === 'yellow' ? 0xfacc15 : 0x3b3008));
+    inter.bulbs.green.forEach(m => m.color.setHex(st === 'green' ? 0x22c55e : 0x0b331b));
+  });
+
+  // Controls
+  if (DEMO_MODE) updateDemoAutopilot();
+  else pollHumanInput();
+
+  // Motorcycle Physics (Inertia, Slippery Rain, Lean, Fuel)
+  const isRain = gameState.weather === 'rain';
+  const grip = isRain ? 0.56 : 1.0;
+  const maxSpd = player.fuel > 0.5 ? 32.0 : 9.0; // limp speed if out of fuel
+  const accel = 18.5 * (player.fuel > 0.5 ? 1.0 : 0.35);
+  const brakeDecel = 25.0 * (isRain ? 0.65 : 1.0);
+
+  if (controls.throttle > 0) {
+    player.speed += accel * controls.throttle * dt;
+  }
+  if (controls.brake > 0) {
+    if (player.speed > 0.5) player.speed = Math.max(0, player.speed - brakeDecel * controls.brake * dt);
+    else player.speed = Math.max(-6.0, player.speed - 8.0 * controls.brake * dt);
+  }
+  // Natural aerodynamic drag & rolling resistance
+  player.speed *= Math.max(0, 1 - (0.28 + 0.006 * Math.abs(player.speed)) * dt);
+  player.speed = Math.max(-6.0, Math.min(maxSpd, player.speed));
+
+  // Steering & speed-dependent lean
+  const steerFactor = Math.min(1.0, Math.abs(player.speed) / 5.0) * (player.speed >= 0 ? 1 : -1);
+  const turnRate = 1.95 * (1.0 - Math.min(0.42, Math.abs(player.speed) / 60.0)) * (isRain ? 0.82 : 1.0);
+  player.heading += controls.steer * turnRate * steerFactor * dt;
+
+  // Target velocity with lateral inertia (more drift in rain!)
+  const fwdX = Math.sin(player.heading), fwdZ = Math.cos(player.heading);
+  const targetVx = fwdX * player.speed;
+  const targetVz = fwdZ * player.speed;
+  const latBlend = Math.min(1.0, (isRain ? 3.2 : 9.5) * dt);
+  player.vel.x += (targetVx - player.vel.x) * latBlend;
+  player.vel.z += (targetVz - player.vel.z) * latBlend;
+
+  const prevX = player.pos.x, prevZ = player.pos.z;
+  player.pos.x += player.vel.x * dt;
+  player.pos.z += player.vel.z * dt;
+
+  // Fuel consumption by distance traveled
+  const stepDist = Math.hypot(player.pos.x - prevX, player.pos.z - prevZ);
+  player.fuel = Math.max(0, player.fuel - stepDist * 0.042);
+
+  // Lean angle proportional to steering & speed
+  const targetLean = -controls.steer * Math.min(0.48, Math.abs(player.speed) / 48.0);
+  player.lean += (targetLean - player.lean) * Math.min(1.0, dt * 8.0);
+
+  // Road / Terrain elevation & Bridge/Tunnel boundary guardrails
+  const rInfo = nearestRoadInfo(player.pos.x, player.pos.z);
+  player.roadU = rInfo.u;
+
+  const onBridge = rInfo.u > BRIDGE_U0 && rInfo.u < BRIDGE_U1;
+  const inTunnel = rInfo.u > TUNNEL_U0 && rInfo.u < TUNNEL_U1;
+  const maxCorridor = (onBridge || inTunnel) ? (ROAD_WIDTH * 0.5 - 1.1) : 18.0;
+
+  player.crashCooldown = Math.max(0, player.crashCooldown - dt);
+  player.refuelCooldown = Math.max(0, player.refuelCooldown - dt);
+
+  if (Math.abs(rInfo.lateral) > maxCorridor) {
+    // Bounce back onto road/corridor
+    const clampLat = Math.sign(rInfo.lateral) * maxCorridor;
+    player.pos.x = rInfo.rp.pos.x + rInfo.rp.right.x * clampLat;
+    player.pos.z = rInfo.rp.pos.z + rInfo.rp.right.z * clampLat;
+    player.vel.multiplyScalar(-0.35);
+    player.speed *= 0.45;
+    if (player.crashCooldown <= 0 && Math.abs(player.speed) > 4.0) {
+      gameState.collisions++;
+      player.crashCooldown = 1.2;
+      Sound.crash();
+      showToast('⚠ 擦撞護欄！減速反彈', 'danger', 1.4);
+    }
+  }
+
+  // Keep player on island (never fall into deep sea)
+  if (distToPoly(player.pos.x, player.pos.z, COAST_PTS) < 2 && !onBridge) {
+    player.pos.x = rInfo.rp.pos.x + rInfo.rp.right.x * Math.sign(rInfo.lateral) * 6.5;
+    player.pos.z = rInfo.rp.pos.z + rInfo.rp.right.z * Math.sign(rInfo.lateral) * 6.5;
+    player.speed *= 0.4;
+  }
+
+  // Ground Y
+  const groundY = (rInfo.dist < ROAD_WIDTH * 0.56) ? rInfo.rp.pos.y : getTerrainHeight(player.pos.x, player.pos.z);
+  player.pos.y = groundY + 0.05;
+
+  // Building obstacles collision
+  for (const ob of staticObstacles) {
+    const dx = player.pos.x - ob.x, dz = player.pos.z - ob.z;
+    const d = Math.hypot(dx, dz);
+    if (d < ob.r + 0.9) {
+      const nx = dx / (d || 1), nz = dz / (d || 1);
+      player.pos.x = ob.x + nx * (ob.r + 1.0);
+      player.pos.z = ob.z + nz * (ob.r + 1.0);
+      player.vel.set(nx * 6, 0, nz * 6);
+      player.speed = -3.0;
+      if (player.crashCooldown <= 0) {
+        gameState.collisions++;
+        player.crashCooldown = 1.2;
+        Sound.crash();
+        showToast('⚠ 撞擊建築！注意車距', 'danger', 1.4);
+      }
+    }
+  }
+
+  // Update AI Vehicles (anti-overlap, stop at red lights, dodge + horn near player)
+  for (let i = 0; i < aiVehicles.length; i++) {
+    const ai = aiVehicles[i];
+    ai.hornCooldown = Math.max(0, ai.hornCooldown - dt);
+
+    let desiredSpd = ai.maxSpeed;
+    // 1. Follow vehicle ahead in same direction (prevent passing through each other)
+    for (let j = 0; j < aiVehicles.length; j++) {
+      if (i === j || aiVehicles[j].dir !== ai.dir) continue;
+      const other = aiVehicles[j];
+      const ds = ai.dir > 0
+        ? ((other.s - ai.s + ROAD_LEN) % ROAD_LEN)
+        : ((ai.s - other.s + ROAD_LEN) % ROAD_LEN);
+      const minGap = (ai.len + other.len) * 0.5 + 3.0;
+      if (ds > 0 && ds < minGap + 18.0) {
+        if (ds <= minGap + 1.5) desiredSpd = 0;
+        else desiredSpd = Math.min(desiredSpd, other.speed * ((ds - minGap) / 18.0));
+      }
+    }
+
+    // 2. Stop at Red / Yellow Intersections
+    for (const inter of INTERSECTIONS) {
+      const ds = ai.dir > 0
+        ? ((inter.s - ai.s + ROAD_LEN) % ROAD_LEN)
+        : ((ai.s - inter.s + ROAD_LEN) % ROAD_LEN);
+      const sig = getSignalState(inter, gameState.elapsed);
+      if (sig !== 'green' && ds > 5.0 && ds < 25.0) {
+        if (ds < 9.0) desiredSpd = 0;
+        else desiredSpd = Math.min(desiredSpd, (ds - 8.5) * 0.85);
+      }
+    }
+
+    // 3. Player proximity: dodge laterally & honk horn
+    ai.targetLat = 0;
+    const distP = ai.pos.distanceTo(player.pos);
+    if (distP < 15.0) {
+      desiredSpd = Math.min(desiredSpd, 4.0);
+      ai.targetLat = 1.6; // pull slightly toward outer shoulder
+      if (distP < 11.5 && ai.hornCooldown <= 0) {
+        ai.hornCooldown = 4.5;
+        Sound.horn(ai.dir > 0 ? 0.85 : 1.15);
+      }
+    }
+
+    // Smooth accel/brake
+    if (ai.speed < desiredSpd) ai.speed = Math.min(desiredSpd, ai.speed + 8.5 * dt);
+    else ai.speed = Math.max(desiredSpd, ai.speed - 18.0 * dt);
+
+    ai.s = (ai.s + ai.dir * ai.speed * dt + ROAD_LEN) % ROAD_LEN;
+    ai.latOffset += (ai.targetLat - ai.latOffset) * Math.min(1.0, dt * 4.5);
+
+    const rp = sampleRoadByU(ai.s / ROAD_LEN);
+    const laneSide = ai.dir * (LANE_OFFSET + ai.latOffset);
+    ai.pos.copy(rp.pos).addScaledVector(rp.right, laneSide);
+    ai.mesh.position.set(ai.pos.x, ai.pos.y + 0.05, ai.pos.z);
+    const yaw = Math.atan2(rp.tan.x * ai.dir, rp.tan.z * ai.dir);
+    ai.mesh.rotation.y = yaw;
+
+    // Player <-> AI Vehicle Collision
+    const hitDist = ai.wid * 0.5 + 0.95;
+    const dx = player.pos.x - ai.pos.x, dz = player.pos.z - ai.pos.z;
+    const d = Math.hypot(dx, dz);
+    if (d < hitDist + 0.6) {
+      const nx = dx / (d || 1), nz = dz / (d || 1);
+      player.pos.x = ai.pos.x + nx * (hitDist + 0.85);
+      player.pos.z = ai.pos.z + nz * (hitDist + 0.85);
+      player.vel.set(nx * 9, 0, nz * 9);
+      player.speed *= 0.35;
+      if (player.crashCooldown <= 0) {
+        gameState.collisions++;
+        player.crashCooldown = 1.25;
+        Sound.crash();
+        showToast('⚠ 與車輛碰撞！減速反彈', 'danger', 1.6);
+      }
+    }
+  }
+
+  // Red Light Violation Check for Player
+  INTERSECTIONS.forEach(inter => {
+    const prevU = player.lastRoadU;
+    const curU = player.roadU;
+    // Detect crossing inter.u while light is red
+    const crossed = (prevU < inter.u && curU >= inter.u && curU - prevU < 0.1) ||
+                    (prevU > inter.u && curU <= inter.u && prevU - curU < 0.1);
+    if (crossed && getSignalState(inter, gameState.elapsed) === 'red' && Math.abs(player.speed) > 3.5 && (gameState.elapsed - inter.lastRedTrigger) > 4.0) {
+      inter.lastRedTrigger = gameState.elapsed;
+      gameState.redLights++;
+      Sound.violation();
+      showToast(`⚠ 闖紅燈違規！（${inter.name}）`, 'danger', 2.2);
+    }
+  });
+
+  // Gas Station Refuel Check
+  for (const gs of GAS_STATIONS) {
+    if (player.pos.distanceTo(gs.pos) < 13.5 && player.fuel < 98 && player.refuelCooldown <= 0) {
+      player.fuel = 100;
+      player.refuelCooldown = 6.0;
+      Sound.refuel();
+      showToast(`⛽ 已於 ${gs.name} 加滿油量！`, 'good', 2.0);
+    }
+  }
+
+  // Checkpoint & Finish Line Check
+  if (gameState.nextCp < LANDMARKS.length) {
+    const lm = LANDMARKS[gameState.nextCp];
+    if (player.pos.distanceTo(lm.roadPos) < 15.5) {
+      gameState.checkpointsDone++;
+      gameState.nextCp++;
+      Sound.checkpoint();
+      updateCheckpointVisuals();
+      const nextName = gameState.nextCp < LANDMARKS.length ? LANDMARKS[gameState.nextCp].name : '台北起終點拱門';
+      showToast(`★ 打卡成功：${lm.name}！（下一站：${nextName}）`, 'good', 2.8);
+    }
+  } else {
+    // All 5 landmarks done: check return to Start/Finish arch (u near 0 / 1)
+    const startPos = sampleRoadByU(0.0).pos;
+    if (player.pos.distanceTo(startPos) < 16.0) {
+      finishGame();
+    }
+  }
+
+  player.lastRoadU = player.roadU;
+
+  // Update Bike Mesh Transform & Wheel Spin
+  bikeRoot.position.copy(player.pos);
+  bikeRoot.rotation.y = player.heading;
+  bikeLeanGroup.rotation.z = player.lean;
+  frontWheel.rotation.x += player.speed * dt * 2.8;
+  rearWheel.rotation.x += player.speed * dt * 2.8;
+  taillightMat.color.setHex(controls.brake > 0.1 ? 0xff4444 : 0x991b1b);
+
+  // Move Sun shadow frustum with player
+  sunLight.target.position.copy(player.pos);
+  sunLight.position.set(player.pos.x + 90, player.pos.y + 135, player.pos.z + 60);
+
+  // Rotate Kenting Lighthouse beam
+  if (lighthouseBeam) lighthouseBeam.rotation.y += dt * 1.1;
+
+  // Update Rain particles around player
+  rainLines.visible = isRain;
+  if (isRain) {
+    rainLines.position.set(player.pos.x, player.pos.y, player.pos.z);
+    const arr = rainGeo.attributes.position.array;
+    for (let i = 0; i < RAIN_COUNT; i++) {
+      arr[i*6+1] -= 38 * dt;
+      arr[i*6+4] -= 38 * dt;
+      if (arr[i*6+1] < -1) {
+        const ny = 24 + Math.random() * 6;
+        arr[i*6+1] = ny;
+        arr[i*6+4] = ny - 1.5;
+      }
+    }
+    rainGeo.attributes.position.needsUpdate = true;
+  }
+
+  // Update Audio
+  Sound.updateEngine(Math.abs(player.speed) / 32.0, isRain);
+}
+
+function finishGame() {
+  gameState.mode = 'finished';
+  Sound.checkpoint();
+  const sec = Number(gameState.elapsed.toFixed(2));
+  const pen = gameState.redLights * 2 + gameState.collisions;
+  let grade = 'S';
+  if (pen >= 6 || sec > 160) grade = 'C';
+  else if (pen >= 3 || sec > 125) grade = 'B';
+  else if (pen >= 1 || sec > 100) grade = 'A';
+
+  const result = {
+    finished: true,
+    seconds: sec,
+    checkpoints: gameState.checkpointsDone,
+    collisions: gameState.collisions,
+    redLights: gameState.redLights,
+    grade,
+  };
+  window.__result = result;
+  const best = saveBest(result);
+
+  document.getElementById('res-grade').textContent = grade;
+  document.getElementById('res-time').textContent = `${sec} s`;
+  document.getElementById('res-cps').textContent = `${gameState.checkpointsDone} / 5`;
+  document.getElementById('res-red').textContent = `${gameState.redLights} 次`;
+  document.getElementById('res-col').textContent = `${gameState.collisions} 次`;
+  document.getElementById('res-best').textContent = `最佳紀錄：${best.seconds} 秒｜評等 ${best.grade}（違規 ${best.redLights} / 碰撞 ${best.collisions}）`;
+  document.getElementById('res-json-preview').textContent = `window.__result = ${JSON.stringify(result)}`;
+  document.getElementById('ov-result').classList.add('show');
+}
+
+// ==================== Environment Lighting (Day/Night & Weather) ====================
+function updateEnvironment() {
+  const h = gameState.timeOfDay;
+  // Sun factor: 0 at night, 1 at noon
+  const sunAng = ((h - 6) / 12) * Math.PI;
+  const sunEl = Math.sin(sunAng);
+  const dayMix = Math.max(0, Math.min(1, sunEl * 1.4 + 0.15));
+  const nightMix = 1.0 - dayMix;
+
+  let skyColor = new THREE.Color(0x091326).lerp(new THREE.Color(0x6ec1f2), dayMix);
+  // Warm sunset/sunrise tint around 6h & 18h
+  const twilight = Math.exp(-Math.pow((Math.abs(h - 18) < Math.abs(h - 6) ? h - 18 : h - 6) / 1.4, 2));
+  skyColor.lerp(new THREE.Color(0xf08c55), twilight * 0.55);
+
+  let fogDens = 0.0014;
+  if (gameState.weather === 'rain') {
+    skyColor.lerp(new THREE.Color(0x334155), 0.55);
+    fogDens = 0.0032;
+    roadMat.roughness = 0.25; // Wet reflective road
+  } else if (gameState.weather === 'fog') {
+    skyColor.lerp(new THREE.Color(0xcbd5e1), dayMix * 0.65 + 0.15);
+    fogDens = 0.0072;
+    roadMat.roughness = 0.78;
+  } else {
+    roadMat.roughness = 0.86;
+  }
+
+  scene.background.copy(skyColor);
+  scene.fog.color.copy(skyColor);
+  scene.fog.density = fogDens;
+
+  sunLight.intensity = 0.22 + dayMix * 1.95 * (gameState.weather === 'rain' ? 0.55 : 1.0);
+  hemiLight.intensity = 0.28 + dayMix * 0.65;
+  starMat.opacity = Math.max(0, nightMix - 0.35) * 1.4;
+
+  // Night lights (streetlamp halos, building windows, bike headlight)
+  const isNight = nightMix > 0.45;
+  if (scene.userData.lampHaloMat) scene.userData.lampHaloMat.opacity = isNight ? 0.85 : 0.0;
+  nightEmissiveMats.forEach(m => { m.emissiveIntensity = isNight ? 0.85 : 0.08; });
+  bikeBeamMat.opacity = isNight ? 0.14 : 0.0;
+  playerSpot.intensity = isNight ? 4.2 : 0.0;
+
+  // Update Env HUD badge
+  const hh = String(Math.floor(h)).padStart(2, '0');
+  const mm = String(Math.floor((h % 1) * 60)).padStart(2, '0');
+  const period = h >= 6 && h < 17 ? '白天' : (h >= 17 && h < 19 ? '黃昏' : '夜晚');
+  const wLabel = { sunny: '晴天', rain: '雨天', fog: '起霧' }[gameState.weather];
+  document.getElementById('env-badge').textContent = `${period} ${hh}:${mm}｜${wLabel}`;
+}
+
+// ==================== Camera Follow ====================
+const camPosSmooth = new THREE.Vector3(12, 10, -295);
+const camLookSmooth = new THREE.Vector3(12, 4, -270);
+let overrideCam = null; // Optional inspection view for automated screenshots
+
+function updateCamera(dt) {
+  if (overrideCam) {
+    camera.position.copy(overrideCam.pos);
+    camera.lookAt(overrideCam.look);
+    return;
+  }
+  const fx = Math.sin(player.heading), fz = Math.cos(player.heading);
+  if (gameState.camMode === 'first') {
+    camera.position.set(player.pos.x + fx * 0.2, player.pos.y + 1.88, player.pos.z + fz * 0.2);
+    camera.lookAt(player.pos.x + fx * 30, player.pos.y + 1.5, player.pos.z + fz * 30);
+    camera.rotation.z = player.lean * 0.55;
+  } else {
+    const backDist = 8.8 + Math.min(2.6, Math.abs(player.speed) * 0.07);
+    const desPos = new THREE.Vector3(player.pos.x - fx * backDist, player.pos.y + 4.4, player.pos.z - fz * backDist);
+    const desLook = new THREE.Vector3(player.pos.x + fx * 14, player.pos.y + 1.7, player.pos.z + fz * 14);
+    const k = Math.min(1.0, dt * 6.5);
+    camPosSmooth.lerp(desPos, k);
+    camLookSmooth.lerp(desLook, k);
+    camera.position.copy(camPosSmooth);
+    camera.lookAt(camLookSmooth);
+  }
+}
+
+// ==================== Minimap Renderer ====================
+const mmCanvas = document.getElementById('minimap-canvas');
+const mmCtx = mmCanvas.getContext('2d');
+function worldToMap(x, z) {
+  return [((x + 178) / 340) * 168, ((z + 355) / 720) * 232];
+}
+function drawMinimap() {
+  mmCtx.fillStyle = '#0c2238';
+  mmCtx.fillRect(0, 0, 168, 232);
+
+  // Island polygon
+  mmCtx.fillStyle = '#24523a';
+  mmCtx.beginPath();
+  COAST_PTS.forEach(([x, z], i) => {
+    const [mx, my] = worldToMap(x, z);
+    if (i === 0) mmCtx.moveTo(mx, my); else mmCtx.lineTo(mx, my);
+  });
+  mmCtx.closePath(); mmCtx.fill();
+
+  // Ring road
+  mmCtx.strokeStyle = '#94a3b8'; mmCtx.lineWidth = 2.6;
+  mmCtx.beginPath();
+  for (let i = 0; i < ROAD_SAMPLES; i += 4) {
+    const [mx, my] = worldToMap(roadPts[i].pos.x, roadPts[i].pos.z);
+    if (i === 0) mmCtx.moveTo(mx, my); else mmCtx.lineTo(mx, my);
+  }
+  mmCtx.closePath(); mmCtx.stroke();
+
+  // Gas stations
+  mmCtx.fillStyle = '#4ade80';
+  GAS_STATIONS.forEach(g => {
+    const [mx, my] = worldToMap(g.pos.x, g.pos.z);
+    mmCtx.fillRect(mx - 3, my - 3, 6, 6);
+  });
+
+  // Traffic lights
+  INTERSECTIONS.forEach(inter => {
+    const st = getSignalState(inter, gameState.elapsed);
+    mmCtx.fillStyle = st === 'red' ? '#ef4444' : (st === 'yellow' ? '#facc15' : '#22c55e');
+    const [mx, my] = worldToMap(inter.pos.x, inter.pos.z);
+    mmCtx.beginPath(); mmCtx.arc(mx, my, 3.2, 0, Math.PI * 2); mmCtx.fill();
+  });
+
+  // AI Vehicles
+  mmCtx.fillStyle = 'rgba(226, 232, 240, 0.75)';
+  aiVehicles.forEach(ai => {
+    const [mx, my] = worldToMap(ai.pos.x, ai.pos.z);
+    mmCtx.fillRect(mx - 1.5, my - 1.5, 3, 3);
+  });
+
+  // Landmarks
+  LANDMARKS.forEach((lm, idx) => {
+    const [mx, my] = worldToMap(lm.roadPos.x, lm.roadPos.z);
+    mmCtx.fillStyle = idx < gameState.checkpointsDone ? '#4ade80' : (idx === gameState.nextCp ? '#fde047' : '#38bdf8');
+    mmCtx.beginPath(); mmCtx.arc(mx, my, idx === gameState.nextCp ? 5.2 : 3.6, 0, Math.PI * 2); mmCtx.fill();
+  });
+
+  // Player arrow
+  const [px, py] = worldToMap(player.pos.x, player.pos.z);
+  mmCtx.save();
+  mmCtx.translate(px, py);
+  mmCtx.rotate(-player.heading + Math.PI);
+  mmCtx.fillStyle = '#f43f5e';
+  mmCtx.beginPath(); mmCtx.moveTo(0, -6.5); mmCtx.lineTo(4.5, 5); mmCtx.lineTo(-4.5, 5); mmCtx.closePath(); mmCtx.fill();
+  mmCtx.restore();
+}
+
+// ==================== HUD Update ====================
+function updateHUD(dt) {
+  if (toastTimer > 0) {
+    toastTimer -= dt;
+    if (toastTimer <= 0) toastEl.classList.remove('show');
+  }
+  const kmh = Math.round(Math.abs(player.speed) * 3.6);
+  document.getElementById('speed-val').textContent = kmh;
+  document.getElementById('slip-tag').style.display = gameState.weather === 'rain' ? 'inline-block' : 'none';
+  document.getElementById('fuel-txt').textContent = `${Math.round(player.fuel)}%`;
+  const fb = document.getElementById('fuel-bar');
+  fb.style.width = `${player.fuel.toFixed(1)}%`;
+  fb.classList.toggle('low', player.fuel < 22);
+
+  document.getElementById('cp-count').textContent = gameState.checkpointsDone;
+  document.getElementById('time-val').textContent = `${gameState.elapsed.toFixed(1)} s`;
+  document.getElementById('red-val').textContent = gameState.redLights;
+  document.getElementById('col-val').textContent = gameState.collisions;
+
+  let targetName, targetPos;
+  if (gameState.nextCp < LANDMARKS.length) {
+    targetName = `下一站：${LANDMARKS[gameState.nextCp].name}`;
+    targetPos = LANDMARKS[gameState.nextCp].roadPos;
+  } else {
+    targetName = '最後衝刺：返回台北起終點拱門！';
+    targetPos = sampleRoadByU(0.0).pos;
+  }
+  document.getElementById('mission-target').textContent = targetName;
+  document.getElementById('dist-next').textContent = `${Math.round(player.pos.distanceTo(targetPos))} m`;
+}
+
+// ==================== Inspection Helpers (for automated screenshots & perf check) ====================
+window.__gameApi = {
+  state: () => ({
+    mode: gameState.mode,
+    elapsed: Number(gameState.elapsed.toFixed(2)),
+    checkpoints: gameState.checkpointsDone,
+    nextCp: gameState.nextCp,
+    collisions: gameState.collisions,
+    redLights: gameState.redLights,
+    fuel: Number(player.fuel.toFixed(1)),
+    roadU: Number(player.roadU.toFixed(3)),
+    fps: Number(currentFps.toFixed(2)),
+    quality: QUALITY_LEVELS[gameState.qualityIdx].name,
+    qualityIdx: gameState.qualityIdx,
+    weather: gameState.weather,
+    timeOfDay: Number(gameState.timeOfDay.toFixed(2)),
+  }),
+  setEnv: (timeOfDay, weather) => {
+    if (typeof timeOfDay === 'number') gameState.timeOfDay = timeOfDay;
+    if (weather) { gameState.weather = weather; updateWeatherBtn(); }
+    updateEnvironment();
+  },
+  focusIntersection: (idx = 0) => {
+    const inter = INTERSECTIONS[idx % INTERSECTIONS.length];
+    // Force intersection into red state by shifting elapsed only for static preview mode, or just look at it
+    const p = inter.pos;
+    const rp = inter.rp;
+    overrideCam = {
+      pos: p.clone().addScaledVector(rp.tan, -22).addScaledVector(rp.right, 10).add(new THREE.Vector3(0, 11, 0)),
+      look: p.clone().add(new THREE.Vector3(0, 2.5, 0)),
+    };
+  },
+  clearCamOverride: () => { overrideCam = null; },
+  getIntersectionSignal: (idx = 0) => getSignalState(INTERSECTIONS[idx % INTERSECTIONS.length], gameState.elapsed),
+};
+
+// Load best record on title screen
+const initBest = loadBest();
+if (initBest) {
+  document.getElementById('start-best').textContent = `最佳紀錄：${initBest.seconds} 秒｜評等 ${initBest.grade}（違規 ${initBest.redLights} / 碰撞 ${initBest.collisions}）`;
+}
+
+// ==================== Main Loop with Fixed Physics & Auto Quality Scaling ====================
+resetPlayer();
+if (DEMO_MODE) {
+  document.getElementById('ov-start').classList.remove('show');
+  document.getElementById('mode-tag').textContent = '自動示範模式 (?demo=1)';
+  gameState.mode = 'playing';
+}
+
+let lastTs = performance.now();
+let acc = 0;
+let fpsFrames = 0;
+let fpsWinStart = lastTs;
+let currentFps = 60.0;
+let lowFpsStreak = 0;
+
+function animate(now) {
+  const rawDt = Math.min(0.05, (now - lastTs) / 1000);
+  lastTs = now;
+
+  // Fixed timestep 1/60s for deterministic motorcycle physics
+  acc += rawDt;
+  const fixedDt = 1 / 60;
+  while (acc >= fixedDt) {
+    stepSimulation(fixedDt);
+    acc -= fixedDt;
+  }
+
+  updateEnvironment();
+  updateCamera(rawDt);
+  updateHUD(rawDt);
+  drawMinimap();
+  renderer.render(scene, camera);
+
+  // FPS counter & Auto Quality Scaling (>= 45 FPS target)
+  fpsFrames++;
+  const winSec = (now - fpsWinStart) / 1000;
+  if (winSec >= 0.75) {
+    currentFps = fpsFrames / winSec;
+    document.getElementById('fps-val').textContent = currentFps.toFixed(1);
+    if (currentFps < 46.5) {
+      lowFpsStreak++;
+      if (lowFpsStreak >= 2 && gameState.qualityIdx < QUALITY_LEVELS.length - 1) {
+        applyQuality(gameState.qualityIdx + 1);
+        lowFpsStreak = 0;
+      }
+    } else {
+      lowFpsStreak = 0;
+    }
+    fpsFrames = 0;
+    fpsWinStart = now;
+  }
+
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

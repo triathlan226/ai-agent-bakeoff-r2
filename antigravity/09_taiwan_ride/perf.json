@@ -1,0 +1,28 @@
+{
+  "viewport": [
+    1920,
+    1080
+  ],
+  "render_resolution": [
+    1920,
+    1080
+  ],
+  "duration_seconds": 10,
+  "total_frames": 599,
+  "avg_fps": 59.89,
+  "min_fps": 59.03,
+  "max_fps": 60.02,
+  "per_second_fps": [
+    59.86,
+    60,
+    59.03,
+    60,
+    60,
+    60.02,
+    60,
+    60.01,
+    60.01
+  ],
+  "quality_level": "高 (100%)",
+  "quality_idx": 0
+}
